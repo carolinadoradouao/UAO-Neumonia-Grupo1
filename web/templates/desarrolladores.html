@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Desarrolladores · UAO Neumonía
+{% endblock %}
+
+{% block contenido %}
+
+<article class="pagina">
+
+    <header class="portada">
+        <p class="ruta">Equipo del proyecto</p>
+        <h1>Desarrolladores</h1>
+        <p class="entrada">
+            UAO Neumonía es un proyecto académico de detección de neumonía con
+            aprendizaje profundo y Grad-CAM sobre radiografías de tórax. Estas
+            son las personas que lo hicieron posible.
+        </p>
+    </header>
+
+    <section class="equipo" aria-label="Integrantes del equipo">
+
+        <article class="persona">
+            <p class="persona-iniciales" aria-hidden="true">JC</p>
+            <h2>Jorge Cifuentes</h2>
+            <p class="persona-rol">UAO · Grupo 1</p>
+        </article>
+
+        <article class="persona">
+            <p class="persona-iniciales" aria-hidden="true">CD</p>
+            <h2>Carolina Dorado</h2>
+            <p class="persona-rol">UAO · Grupo 1</p>
+        </article>
+
+        <article class="persona">
+            <p class="persona-iniciales" aria-hidden="true">RB</p>
+            <h2>Roberto Baez</h2>
+            <p class="persona-rol">UAO · Grupo 1</p>
+        </article>
+
+    </section>
+
+    <section class="informe-bloque ficha-tecnica">
+        <h2>Sobre la herramienta</h2>
+        <p>
+            La aplicación combina una red neuronal convolucional entrenada con
+            radiografías de tórax y Grad-CAM para señalar las regiones que más
+            influyen en la predicción. Está disponible como interfaz de
+            escritorio y como interfaz web local.
+        </p>
+        <p class="nota">
+            Proyecto académico. No es un dispositivo médico ni sustituye el
+            criterio de un profesional de la salud.
+        </p>
+    </section>
+
+</article>
+
+{% endblock %}

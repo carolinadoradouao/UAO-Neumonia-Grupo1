@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Nuevo estudio · UAO Neumonía
+{% endblock %}
+
+{% block contenido %}
+
+<section class="portada">
+    <h1>Nuevo estudio de tórax</h1>
+    <p class="entrada">
+        Registra al paciente y carga la radiografía. El análisis se ejecuta en
+        este equipo y el resultado queda disponible para descargar, imprimir o
+        enviar.
+    </p>
+    <p class="entrada-enlace">
+        ¿Dudas sobre la neumonía?
+        <a href="{{ url_for('web.faq') }}">Consulta las preguntas frecuentes</a>.
+    </p>
+</section>
+
+{% if error %}
+<p class="aviso aviso-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<form
+    class="estudio"
+    method="post"
+    action="{{ url_for('web.predecir') }}"
+    enctype="multipart/form-data"
+>
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}"
+    />
+
+    <div class="estudio-grid">
+
+        <section class="panel panel-ficha" aria-labelledby="titulo-paciente">
+
+            <header class="panel-cabecera">
+                <h2 id="titulo-paciente">Paciente</h2>
+                <p>Datos que aparecerán en el informe y en el historial.</p>
+            </header>
+
+            <div class="campos">
+
+                <div class="campo">
+                    <label for="cedula">Documento</label>
+                    <input
+                        id="cedula"
+                        name="cedula"
+                        value="{{ cedula }}"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="15"
+                        autocomplete="off"
+                        placeholder="Ej. 1023456789"
+                        required
+                    />
+                </div>
+
+                <div class="campo">
+                    <label for="edad">Edad</label>
+                    <input
+                        id="edad"
+                        name="edad"
+                        type="number"
+                        min="0"
+                        max="120"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        placeholder="45"
+                        required
+                    />
+                </div>
+
+                <div class="campo campo--ancho">
+                    <label for="nombre_paciente">Nombre completo</label>
+                    <input
+                        id="nombre_paciente"
+                        name="nombre_paciente"
+                        type="text"
+                        maxlength="120"
+                        autocomplete="name"
+                        placeholder="Nombre y apellidos"
+                        required
+                    />
+                </div>
+
+                <div class="campo">
+                    <label for="sexo">Sexo</label>
+                    <select id="sexo" name="sexo" required>
+                        <option value="">Selecciona una opción</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Femenino">Femenino</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="telefono">Teléfono</label>
+                    <input
+                        id="telefono"
+                        name="telefono"
+                        type="text"
+                        autocomplete="tel"
+                        placeholder="300 123 4567"
+                    />
+                </div>
+
+                <div class="campo campo--ancho">
+                    <label for="correo">Correo electrónico</label>
+                    <input
+                        id="correo"
+                        name="correo"
+                        type="email"
+                        autocomplete="email"
+                        placeholder="paciente@correo.com"
+                    />
+                    <p class="ayuda">Opcional. Se usa para enviar el informe.</p>
+                </div>
+
+                <div class="campo campo--ancho">
+                    <label for="medico">Médico tratante</label>
+                    <input
+                        id="medico"
+                        name="medico"
+                        type="text"
+                        maxlength="120"
+                        autocomplete="off"
+                        placeholder="Nombre del médico"
+                    />
+                </div>
+
+                <div class="campo campo--ancho">
+                    <label for="observaciones">Observaciones clínicas</label>
+                    <textarea
+                        id="observaciones"
+                        name="observaciones"
+                        rows="4"
+                        maxlength="1000"
+                        placeholder="Hallazgos previos, síntomas o notas para el informe."
+                    ></textarea>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="panel panel-imagen" aria-labelledby="titulo-imagen">
+
+            <header class="panel-cabecera">
+                <h2 id="titulo-imagen">Radiografía</h2>
+                <p>DICOM, JPG o PNG · hasta 20 MB</p>
+            </header>
+
+            <div class="zona-archivo">
+
+                <input
+                    class="archivo"
+                    id="imagen"
+                    name="imagen"
+                    type="file"
+                    accept=".dcm,.jpg,.jpeg,.png"
+                    aria-describedby="ayuda-archivo"
+                    required
+                />
+
+                <label class="selector-archivo" for="imagen">
+                    <svg
+                        class="selector-icono"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <path
+                            d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                    <span class="selector-titulo">Selecciona la radiografía</span>
+                    <span class="selector-ayuda">o arrástrala sobre esta zona</span>
+                </label>
+
+                <figure
+                    class="vista-previa"
+                    id="contenedor-vista-previa"
+                    hidden
+                >
+                    <img
+                        id="vista-previa"
+                        alt="Vista previa de la radiografía seleccionada"
+                    />
+                    <figcaption id="aviso-archivo" aria-live="polite"></figcaption>
+                </figure>
+
+            </div>
+
+            <p class="nota" id="ayuda-archivo">
+                El DICOM se procesa al analizar. La imagen no se envía a
+                servicios externos.
+            </p>
+
+        </section>
+
+    </div>
+
+    <div class="barra-envio">
+        <div class="barra-envio-texto">
+            <strong>Analizar la radiografía</strong>
+            <p>
+                La inferencia se ejecuta en este equipo y puede tardar unos
+                segundos.
+            </p>
+        </div>
+        <button class="boton boton-primario" type="submit">
+            Analizar radiografía
+        </button>
+    </div>
+
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vista_previa.js') }}"></script>
+{% endblock %}

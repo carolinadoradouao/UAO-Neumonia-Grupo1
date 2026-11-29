@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Error · UAO Neumonía
+{% endblock %}
+
+{% block contenido %}
+
+<section class="portada portada-error">
+    <h1>No se pudo completar la operación</h1>
+    <p class="aviso aviso-error" role="alert">{{ mensaje }}</p>
+    <p class="acciones">
+        <a class="boton boton-primario" href="{{ url_for('web.index') }}">
+            Volver al inicio
+        </a>
+    </p>
+</section>
+
+{% endblock %}

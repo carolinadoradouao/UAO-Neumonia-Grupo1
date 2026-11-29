@@ -54,6 +54,7 @@ make lint      # Ruff (lint)
 make format    # Ruff (formato)
 make test      # pytest
 make run       # abre la interfaz gráfica
+make web       # abre la interfaz web local (127.0.0.1:5000)
 ```
 
 > **Regla dura:** toda gestión de dependencias y entornos pasa por `uv`. Está
@@ -83,11 +84,21 @@ En OpenCode la preferencia se aplica automáticamente mediante la regla
 ## Estructura y convenciones
 
 - `detector_neumonia.py` — punto de entrada de la aplicación (Tkinter).
+- `web_server.py` — punto de entrada de la interfaz web (Flask).
 - `src/` — módulos reutilizables, importados como `src.<modulo>` (namespace package).
+  - `src/regions.py` — detecta las regiones del Grad-CAM y las encierra en círculos rojos.
+- `web/` — capa HTTP: formularios, rutas, servicio, PDF, correo, historial y CSRF.
+  - `web/diagnostico.py` — lectura clínica detallada compartida por web, PDF y correo.
 - `tests/` — pruebas con `pytest` (patrón AAA).
 - `docs/` — documentación, ADRs y notas de investigación.
+- `.opencode/skills/frontend-design/` — guía de dirección visual para la interfaz web.
+- `instance/` — PDF e historial generados (NO versionar; contiene datos personales).
 - `model/` — pesos entrenados (no versionados).
 - `CONSTITUTION.md` — fuente única de verdad.
+
+> El correo SMTP se configura por entorno (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`,
+> `SMTP_FROM`); la plantilla está en `.env.example`. Sin configuración la web funciona,
+> pero avisa al intentar enviar.
 - Estilo impuesto por **Ruff** (comillas dobles; `line-length = 88`).
 - Idioma: UI, comentarios y commits en español; identificadores en inglés.
 

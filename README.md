@@ -12,6 +12,7 @@
 
 - [Descripción](#descripción)
 - [Uso de la herramienta](#uso-de-la-herramienta)
+- [Interfaz web local](#interfaz-web-local)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Arquitectura MVC](#arquitectura-mvc-6-módulos)
 - [Acerca del modelo](#acerca-del-modelo)
@@ -64,6 +65,9 @@ uv run python detector_neumonia.py
 
 # Alternativa usando Make
 make run
+
+# Abrir la interfaz web local (http://127.0.0.1:5000)
+make web
 ```
 
 ### Pruebas y calidad de código
@@ -96,23 +100,97 @@ make check    # lint + formato + pruebas
 
 ---
 
+## Interfaz web local
+
+La web reutiliza el mismo dominio que la interfaz de escritorio (`src/integrator.py`) y
+añade el informe PDF, el envío por correo y el historial.
+
+```bash
+# Arrancar el servidor local (http://127.0.0.1:5000)
+make web
+# o
+uv run python web_server.py
+```
+
+Flujo: formulario del paciente → predicción → resultado con original y Grad-CAM →
+descargar PDF → imprimir → enviar por correo → guardar en el historial.
+
+La interfaz sigue una estética de estación de lectura: fondo de papel frío, tipografía
+editorial para los títulos y paneles oscuros para las radiografías. Las fuentes
+(Newsreader y Public Sans) se sirven desde `web/static/fonts/`, así que la aplicación
+funciona sin conexión y sin peticiones a terceros.
+
+El resultado incluye una lectura detallada (hallazgos, recomendaciones, signos de alarma
+y limitaciones) y una tercera imagen con las regiones de mayor atención del Grad-CAM
+encerradas en círculos rojos. También hay dos páginas informativas:
+`/preguntas-frecuentes` y `/desarrolladores`.
+
+### Configurar el correo (SMTP)
+
+Copia [`.env.example`](./.env.example) y exporta las variables en tu shell. Ejemplo en
+PowerShell:
+
+```powershell
+$env:SMTP_HOST = "smtp.gmail.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USER = "tu-correo@example.com"
+$env:SMTP_PASSWORD = "tu-token-de-aplicacion"
+$env:SMTP_FROM = "tu-correo@example.com"
+make web
+```
+
+- En Gmail/Outlook usa un **token de aplicación**, no la contraseña principal.
+- Si `SMTP_HOST` no está definido, la aplicación sigue funcionando y avisa al intentar
+  enviar el informe.
+- El destinatario es el correo registrado en el formulario del paciente.
+
+### Privacidad y datos
+
+- Los PDF y el historial se guardan en `instance/`, **fuera de Git**.
+- La aplicación escucha solo en `127.0.0.1`, no tiene autenticación y no debe exponerse a
+  internet ni a la red local.
+- Los estudios en memoria caducan a la hora (`STUDY_TTL_SECONDS`) y los PDF se retienen
+  30 días por defecto (`REPORT_RETENTION_DAYS`).
+
+---
+
 ## Estructura del proyecto
 
 ```
 UAO-Neumonia-Grupo1/
 ├── detector_neumonia.py     # Punto de entrada de la aplicación (Tkinter)
+├── web_server.py            # Punto de entrada de la interfaz web (Flask)
 ├── src/                     # Módulos de la aplicación (MVC, namespace `src.*`)
 │   ├── load_model.py
 │   ├── read_img.py
 │   ├── preprocess_img.py
 │   ├── grad_cam.py
+│   ├── overlay.py           # Composición Grad-CAM sin Tkinter
+│   ├── regions.py           # Regiones del Grad-CAM en círculos rojos
 │   ├── integrator.py
 │   └── ui.py
+├── web/                     # Capa de entrega HTTP
+│   ├── __init__.py          # create_app()
+│   ├── config.py            # Configuración por entorno
+│   ├── diagnostico.py       # Lectura clínica detallada (web, PDF y correo)
+│   ├── forms.py             # Validación del formulario
+│   ├── routes.py            # Rutas HTTP
+│   ├── service.py           # Predicción y lock de inferencia
+│   ├── store.py             # Estudios recientes por token
+│   ├── pdf_service.py       # Informe PDF (ReportLab)
+│   ├── email_service.py     # Envío SMTP
+│   ├── history.py           # Historial CSV
+│   ├── security.py          # CSRF y cabeceras
+│   ├── render.py            # Imágenes → data URI
+│   ├── templates/
+│   └── static/
+├── instance/                # PDF e historial generados (no versionado)
 ├── model/                   # Pesos entrenados (no versionados)
 ├── tests/                   # Pruebas automatizadas
 ├── docs/                    # Documentación, ADRs e investigación
 ├── .github/                 # PR/issue templates, CI, labels y Dependabot
 ├── .opencode/rules/         # Reglas para agentes (tgrep)
+├── .env.example             # Plantilla de variables SMTP
 ├── AGENTS.md                # Contexto para asistentes LLM
 ├── CONSTITUTION.md          # Fuente única de verdad
 ├── CONTRIBUTING.md          # Guía de contribución
@@ -148,6 +226,30 @@ UAO-Neumonia-Grupo1/
 - **Vista:** `ui.py` muestra la imagen, el heatmap y los resultados.
 - **Controlador:** `integrator.py` coordina los módulos y retorna solo lo necesario para la interfaz.
 - **Modelo:** `read_img.py`, `preprocess_img.py`, `grad_cam.py` y `load_model.py` contienen la lógica de lectura, preprocesamiento, explicación y carga de la red neuronal.
+
+### Arquitectura de runtime (web + escritorio)
+
+Mapa interactivo (autocontenido, generado con Archify): abre
+[`docs/arquitectura.html`](./docs/arquitectura.html). La fuente reproducible está en
+[`docs/arquitectura.json`](./docs/arquitectura.json).
+
+```mermaid
+flowchart LR
+    N[Navegador] -->|HTTP + CSRF| W[web/ Flask]
+    T[Tkinter] --> I[src/integrator]
+    W --> I
+    I --> R[read_img]
+    I --> P[preprocess_img]
+    I --> M[load_model]
+    I --> G[grad_cam]
+    G --> O[src/overlay]
+    W --> S[StudyStore<br/>token + TTL]
+    W --> PDF[pdf_service<br/>ReportLab]
+    W --> EM[email_service<br/>SMTP]
+    W --> H[history<br/>CSV]
+    PDF --> D[(instance/reportes)]
+    H --> D2[(instance/historial.csv)]
+```
 
 ---
 

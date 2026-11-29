@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Resultado del análisis · UAO Neumonía
+{% endblock %}
+
+{% block contenido %}
+
+<header class="cabecera-lectura">
+    <div>
+        <p class="ruta">
+            Estudio del {{ study.created_at.strftime("%d/%m/%Y") }} ·
+            {{ study.created_at.strftime("%H:%M") }}
+        </p>
+        <h1>{{ study.nombre }}</h1>
+        <p class="cabecera-meta">
+            Documento {{ study.cedula }} · {{ study.edad }} años ·
+            {{ study.sexo }}
+        </p>
+    </div>
+    <p class="sello-riesgo sello-{{ diagnosis.risk }}">
+        {{ diagnosis.risk_label }}
+    </p>
+</header>
+
+<div class="lectura">
+
+    <section class="placas" aria-label="Imágenes del estudio">
+
+        <figure class="placa">
+            <div class="placa-marco">
+                <img src="{{ original }}" alt="Radiografía original de tórax" />
+            </div>
+            <figcaption>
+                <span>Radiografía original</span>
+                <span class="placa-meta">Vista de tórax</span>
+            </figcaption>
+        </figure>
+
+        <figure class="placa placa-calor">
+            <div class="placa-marco">
+                <img
+                    src="{{ heatmap }}"
+                    alt="Mapa de calor Grad-CAM sobre la radiografía"
+                />
+            </div>
+            <figcaption>
+                <span>Mapa de calor Grad-CAM</span>
+                <span class="placa-meta">Zonas de atención</span>
+            </figcaption>
+        </figure>
+
+        {% if annotated %}
+        <figure class="placa placa-anotada">
+            <div class="placa-marco">
+                <img
+                    src="{{ annotated }}"
+                    alt="Radiografía con las regiones sospechosas encerradas en círculos rojos"
+                />
+            </div>
+            <figcaption>
+                <span>Regiones señaladas</span>
+                <span class="placa-meta">
+                    Círculos rojos: mayor atención del modelo
+                </span>
+            </figcaption>
+        </figure>
+        {% endif %}
+
+    </section>
+
+    <aside class="informe" aria-label="Informe del estudio">
+
+        <section class="informe-bloque">
+            <h2>Resultado del modelo</h2>
+            <p class="diagnostico">{{ diagnosis.condition }}</p>
+
+            <div class="probabilidad">
+                <p class="probabilidad-cifra">
+                    <strong>{{ "%.2f"|format(study.probability) }}</strong>
+                    <span>%</span>
+                </p>
+                <progress
+                    class="progreso progreso-{{ diagnosis.risk }}"
+                    value="{{ study.probability }}"
+                    max="100"
+                    aria-label="Probabilidad de la clase detectada"
+                >
+                    {{ "%.2f"|format(study.probability) }} %
+                </progress>
+                <p class="probabilidad-nota">
+                    Confianza {{ diagnosis.confidence }} en la clase detectada.
+                </p>
+            </div>
+        </section>
+
+        <section class="informe-bloque">
+            <h2>Lectura detallada</h2>
+
+            <div class="alerta alerta-{{ diagnosis.risk }}">
+                <strong>{{ diagnosis.risk_label }}</strong>
+                <p>{{ diagnosis.summary }}</p>
+            </div>
+
+            <h3>Hallazgos</h3>
+            <ul class="lista-hallazgos">
+                {% for hallazgo in diagnosis.findings %}
+                <li>{{ hallazgo }}</li>
+                {% endfor %}
+            </ul>
+
+            {% if diagnosis.regions %}
+            <h3>Regiones señaladas</h3>
+            <ol class="lista-regiones">
+                {% for region in diagnosis.regions %}
+                <li>
+                    <span class="punto-rojo" aria-hidden="true"></span>
+                    <span>
+                        Región {{ region.number }} · {{ region.location }} ·
+                        {{ region.extent }} · atención
+                        {{ "%.0f"|format(region.attention) }} %
+                    </span>
+                </li>
+                {% endfor %}
+            </ol>
+            <p class="nota">
+                El lado derecho del paciente aparece a la izquierda de la
+                imagen. Los círculos señalan dónde miró el modelo, no una
+                lesión confirmada.
+            </p>
+            {% endif %}
+
+            <h3>Recomendaciones</h3>
+            <ul class="lista-recomendaciones">
+                {% for recomendacion in diagnosis.recommendations %}
+                <li>{{ recomendacion }}</li>
+                {% endfor %}
+            </ul>
+
+            <h3>Signos de alarma</h3>
+            <ul class="lista-alarma">
+                {% for alarma in diagnosis.alarms %}
+                <li>{{ alarma }}</li>
+                {% endfor %}
+            </ul>
+
+            <p class="nota">{{ diagnosis.limitations }}</p>
+        </section>
+
+        <section class="informe-bloque">
+            <h2>Datos del paciente</h2>
+            <dl class="ficha">
+                <dt>Documento</dt>
+                <dd>{{ study.cedula }}</dd>
+
+                <dt>Edad</dt>
+                <dd>{{ study.edad }} años</dd>
+
+                <dt>Sexo</dt>
+                <dd>{{ study.sexo }}</dd>
+
+                <dt>Correo</dt>
+                <dd>{{ study.correo or "No registrado" }}</dd>
+
+                <dt>Teléfono</dt>
+                <dd>{{ study.telefono or "No registrado" }}</dd>
+
+                <dt>Médico</dt>
+                <dd>{{ study.medico or "No registrado" }}</dd>
+
+                <dt>Observaciones</dt>
+                <dd>{{ study.observaciones or "Sin observaciones" }}</dd>
+            </dl>
+        </section>
+
+        <section class="informe-bloque">
+            <h2>Acciones</h2>
+
+            <div class="herramientas">
+                <a
+                    class="boton boton-secundario"
+                    href="{{ url_for('web.descargar_pdf', token=token) }}"
+                >
+                    Descargar PDF
+                </a>
+
+                <button
+                    class="boton boton-secundario"
+                    type="button"
+                    id="boton-imprimir"
+                >
+                    Imprimir
+                </button>
+
+                <form
+                    method="post"
+                    action="{{ url_for('web.enviar_correo', token=token) }}"
+                    data-ocupado="Enviando…"
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    />
+                    <button
+                        class="boton boton-secundario"
+                        type="submit"
+                        {% if not study.correo %}disabled{% endif %}
+                    >
+                        Enviar por correo
+                    </button>
+                </form>
+
+                <form
+                    method="post"
+                    action="{{ url_for('web.guardar_estudio', token=token) }}"
+                    data-ocupado="Guardando…"
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    />
+                    <button class="boton boton-secundario" type="submit">
+                        Guardar en historial
+                    </button>
+                </form>
+            </div>
+
+            {% if not study.correo %}
+            <p class="nota">
+                Para enviar el informe, registra el correo del paciente en un
+                nuevo estudio.
+            </p>
+            {% endif %}
+        </section>
+
+    </aside>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='acciones.js') }}"></script>
+{% endblock %}
