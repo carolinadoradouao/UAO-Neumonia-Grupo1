@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "UAO Neumonía · Arquitectura de runtime",
+    "subtitle": "Escritorio Tkinter + interfaz web local Flask sobre el mismo dominio de inferencia",
+    "locale": "es",
+    "output": "docs/arquitectura.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "navegador",
+      "type": "external",
+      "label": "Navegador",
+      "sublabel": "Formulario del paciente",
+      "icon": "frontend"
+    },
+    {
+      "id": "tkinter",
+      "type": "frontend",
+      "label": "Tkinter",
+      "sublabel": "detector_neumonia.py",
+      "icon": "frontend"
+    },
+    {
+      "id": "flask",
+      "type": "backend",
+      "label": "Flask · web/",
+      "sublabel": "127.0.0.1:5000"
+    },
+    {
+      "id": "seguridad",
+      "type": "security",
+      "label": "CSRF + cabeceras",
+      "sublabel": "token de sesión · CSP"
+    },
+    {
+      "id": "servicio",
+      "type": "backend",
+      "label": "web.service",
+      "sublabel": "validación + lock de inferencia"
+    },
+    {
+      "id": "integrator",
+      "type": "backend",
+      "label": "src.integrator",
+      "sublabel": "load_image · predict"
+    },
+    {
+      "id": "overlay",
+      "type": "backend",
+      "label": "src.overlay",
+      "sublabel": "Grad-CAM 512×512"
+    },
+    {
+      "id": "modelo",
+      "type": "database",
+      "label": "Pesos Keras",
+      "sublabel": "model/conv_MLP_84.h5"
+    },
+    {
+      "id": "study_store",
+      "type": "database",
+      "label": "StudyStore",
+      "sublabel": "token + TTL · RAM"
+    },
+    {
+      "id": "pdf",
+      "type": "backend",
+      "label": "pdf_service",
+      "sublabel": "ReportLab · texto escapado"
+    },
+    {
+      "id": "correo",
+      "type": "backend",
+      "label": "email_service",
+      "sublabel": "smtplib · SMTP_*"
+    },
+    {
+      "id": "historial",
+      "type": "backend",
+      "label": "history",
+      "sublabel": "CSV serializado"
+    },
+    {
+      "id": "instance",
+      "type": "database",
+      "label": "instance/",
+      "sublabel": "PDF + historial.csv · fuera de Git"
+    },
+    {
+      "id": "smtp",
+      "type": "external",
+      "label": "Servidor SMTP",
+      "sublabel": "Gmail / Outlook · token",
+      "icon": "cloud"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Proceso Flask local · un worker",
+      "wraps": [
+        "flask",
+        "seguridad",
+        "servicio",
+        "pdf",
+        "correo",
+        "historial",
+        "study_store"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "navegador-flask",
+      "from": "navegador",
+      "to": "flask",
+      "label": "HTTP + CSRF",
+      "variant": "emphasis"
+    },
+    {
+      "id": "flask-seguridad",
+      "from": "flask",
+      "to": "seguridad",
+      "label": "before_request",
+      "variant": "security"
+    },
+    {
+      "id": "flask-servicio",
+      "from": "flask",
+      "to": "servicio",
+      "label": "StudyForm + predict_upload",
+      "variant": "emphasis"
+    },
+    {
+      "id": "servicio-integrator",
+      "from": "servicio",
+      "to": "integrator",
+      "label": "load_image / predict",
+      "variant": "emphasis"
+    },
+    {
+      "id": "integrator-modelo",
+      "from": "integrator",
+      "to": "modelo",
+      "label": "get_model() · singleton"
+    },
+    {
+      "id": "integrator-overlay",
+      "from": "integrator",
+      "to": "overlay",
+      "label": "compose_gradcam()"
+    },
+    {
+      "id": "flask-store",
+      "from": "flask",
+      "to": "study_store",
+      "label": "save / get por token"
+    },
+    {
+      "id": "flask-pdf",
+      "from": "flask",
+      "to": "pdf",
+      "label": "generar_pdf()"
+    },
+    {
+      "id": "pdf-instance",
+      "from": "pdf",
+      "to": "instance",
+      "label": "escribe PDF"
+    },
+    {
+      "id": "flask-correo",
+      "from": "flask",
+      "to": "correo",
+      "label": "send_report_email()"
+    },
+    {
+      "id": "correo-smtp",
+      "from": "correo",
+      "to": "smtp",
+      "label": "SMTP / STARTTLS"
+    },
+    {
+      "id": "flask-historial",
+      "from": "flask",
+      "to": "historial",
+      "label": "guardar_estudio()"
+    },
+    {
+      "id": "historial-instance",
+      "from": "historial",
+      "to": "instance",
+      "label": "append CSV"
+    },
+    {
+      "id": "tkinter-integrator",
+      "from": "tkinter",
+      "to": "integrator",
+      "label": "load_image / predict"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Camino principal web",
+      "items": [
+        "Formulario → predicción → 303 a /estudio/<token>",
+        "El token es opaco; el estudio caduca a la hora",
+        "Máximo 8 estudios simultáneos en memoria"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Inferencia compartida",
+      "items": [
+        "web.service serializa la inferencia con un lock",
+        "src.integrator es el único punto que ordena lectura, preproceso, modelo y Grad-CAM",
+        "El escritorio Tkinter usa el mismo dominio"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Privacidad y seguridad",
+      "items": [
+        "PDF e historial viven en instance/, ignorado por Git",
+        "Cédula saneada antes de formar el nombre del PDF",
+        "Todo texto del paciente se escapa con html.escape",
+        "POST exige token CSRF y cabeceras CSP/no-store"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Salidas del estudio",
+      "items": [
+        "PDF descargable generado con ReportLab",
+        "Correo SMTP con el PDF adjunto; sin SMTP_HOST la UI avisa",
+        "Historial CSV con escritura serializada"
+      ]
+    }
+  ]
+}

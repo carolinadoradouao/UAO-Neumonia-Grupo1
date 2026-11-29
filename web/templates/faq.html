@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Preguntas frecuentes · UAO Neumonía
+{% endblock %}
+
+{% block contenido %}
+
+<article class="pagina">
+
+    <header class="portada">
+        <p class="ruta">Guía para pacientes y acompañantes</p>
+        <h1>Preguntas frecuentes sobre la neumonía</h1>
+        <p class="entrada">
+            Información general para entender qué es la neumonía, cuándo
+            consultar y cómo se interpreta el resultado de esta herramienta.
+            No sustituye la valoración de un profesional de la salud.
+        </p>
+    </header>
+
+    <div class="faq">
+
+        <details>
+            <summary>¿Qué es la neumonía?</summary>
+            <div class="respuesta">
+                <p>
+                    Es una infección del tejido pulmonar que inflama los
+                    alvéolos, los pequeños sacos donde ocurre el intercambio de
+                    oxígeno. En lugar de aire, los alvéolos pueden llenarse de
+                    líquido o pus, lo que dificulta la respiración.
+                </p>
+                <p>
+                    Puede afectar a personas de cualquier edad, pero es más
+                    frecuente y más grave en niños pequeños, adultos mayores,
+                    personas con enfermedades crónicas y personas
+                    inmunosuprimidas.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Cuáles son los síntomas más frecuentes?</summary>
+            <div class="respuesta">
+                <ul>
+                    <li>Tos, a menudo con flema.</li>
+                    <li>Fiebre, escalofríos y sudoración.</li>
+                    <li>Dificultad para respirar o respiración rápida.</li>
+                    <li>Dolor en el pecho al respirar o toser.</li>
+                    <li>Cansancio, falta de apetito y malestar general.</li>
+                </ul>
+                <p>
+                    En adultos mayores la fiebre puede ser baja o estar
+                    ausente, y el cuadro puede manifestarse como confusión o
+                    debilidad.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Cómo se contagia?</summary>
+            <div class="respuesta">
+                <p>
+                    Muchos casos se producen por bacterias o virus que circulan
+                    en gotas de saliva o secreciones respiratorias. También
+                    puede aparecer después de una gripe o cuando bacterias de
+                    la boca llegan a los pulmones.
+                </p>
+                <p>
+                    Lavarse las manos, ventilar los espacios y cubrirse al toser
+                    reduce la transmisión de las infecciones respiratorias.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>
+                ¿Qué diferencia hay entre neumonía bacteriana y viral?
+            </summary>
+            <div class="respuesta">
+                <p>
+                    La bacteriana suele responder a antibióticos y puede
+                    comenzar de forma brusca con fiebre alta y flema. La viral
+                    se asocia con virus respiratorios y suele mejorar con
+                    medidas de soporte; los antibióticos no actúan contra los
+                    virus.
+                </p>
+                <p>
+                    Distinguirlas solo con una radiografía no siempre es
+                    posible. El modelo de esta herramienta propone una clase,
+                    pero la decisión final corresponde al equipo médico con el
+                    contexto clínico y, si hace falta, pruebas de laboratorio.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Cuándo hay que buscar atención urgente?</summary>
+            <div class="respuesta">
+                <p>Acude a urgencias si la persona presenta:</p>
+                <ul class="lista-alarma">
+                    <li>Dificultad para respirar o sensación de ahogo en reposo.</li>
+                    <li>Labios o uñas azulados.</li>
+                    <li>Confusión, somnolencia marcada o desmayo.</li>
+                    <li>Dolor torácico intenso.</li>
+                    <li>Fiebre alta que no cede o deterioro rápido.</li>
+                    <li>
+                        En niños pequeños: respiración rápida, hundimiento de
+                        las costillas o rechazo del alimento.
+                    </li>
+                </ul>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Las vacunas previenen la neumonía?</summary>
+            <div class="respuesta">
+                <p>
+                    No eliminan todos los casos, pero reducen el riesgo de
+                    infecciones graves. Existen vacunas contra bacterias como
+                    el neumococo y contra virus como la influenza o el
+                    SARS-CoV-2.
+                </p>
+                <p>
+                    La indicación depende de la edad, el estado de salud y el
+                    calendario de cada país. Consulta con tu equipo de salud
+                    qué vacunas te corresponden.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿La radiografía siempre detecta una neumonía?</summary>
+            <div class="respuesta">
+                <p>
+                    No. Una radiografía puede verse normal al inicio de la
+                    infección, en personas deshidratadas o cuando el hallazgo
+                    es pequeño. También existen otras enfermedades que producen
+                    imágenes parecidas.
+                </p>
+                <p>
+                    Por eso el resultado de esta herramienta es un apoyo: no
+                    confirma ni descarta el diagnóstico por sí solo.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Qué muestra el mapa de calor Grad-CAM?</summary>
+            <div class="respuesta">
+                <p>
+                    El mapa de calor resalta las zonas de la imagen que más
+                    influyeron en la predicción de la red neuronal. Los colores
+                    cálidos indican mayor atención del modelo, no
+                    necesariamente mayor gravedad de la enfermedad.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>
+                ¿Qué significan los círculos rojos sobre la radiografía?
+            </summary>
+            <div class="respuesta">
+                <p>
+                    La aplicación agrupa las zonas con mayor atención del mapa
+                    de calor y las encierra en un círculo rojo. Cada círculo se
+                    describe en la lectura detallada con su ubicación
+                    aproximada: campo pulmonar derecho o izquierdo y zona
+                    superior, media o inferior.
+                </p>
+                <p>
+                    Recuerda que en una radiografía el lado derecho del
+                    paciente aparece a la izquierda de la imagen. Los círculos
+                    señalan dónde miró el modelo, no una lesión confirmada.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Esta herramienta sustituye al médico?</summary>
+            <div class="respuesta">
+                <p>
+                    No. Es un proyecto académico de apoyo y no es un
+                    dispositivo médico certificado. No emite un diagnóstico
+                    definitivo ni indica tratamientos. Cualquier decisión
+                    clínica debe tomarla un profesional de la salud.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Qué pasa con mis datos y con la imagen?</summary>
+            <div class="respuesta">
+                <p>
+                    La aplicación se ejecuta en el equipo local y no envía la
+                    radiografía a servicios externos. Los estudios permanecen
+                    en memoria durante una hora y los informes PDF se guardan
+                    en la carpeta local <code>instance/</code>, fuera del
+                    repositorio.
+                </p>
+                <p>
+                    El envío por correo solo ocurre si lo solicitas y utiliza
+                    el correo registrado en el formulario.
+                </p>
+            </div>
+        </details>
+
+        <details>
+            <summary>¿Cómo se envía el informe por correo?</summary>
+            <div class="respuesta">
+                <p>
+                    Registra el correo del paciente al crear el estudio y usa
+                    el botón <strong>Enviar por correo</strong> en la pantalla
+                    del resultado. El servidor debe tener configurado SMTP;
+                    si no lo está, la aplicación muestra un aviso y el resto de
+                    funciones siguen disponibles.
+                </p>
+            </div>
+        </details>
+
+    </div>
+
+    <p class="aviso aviso-nota">
+        Esta información es educativa y no reemplaza una consulta médica. Ante
+        cualquier duda sobre síntomas o tratamiento, acude a un profesional de
+        la salud.
+    </p>
+
+</article>
+
+{% endblock %}

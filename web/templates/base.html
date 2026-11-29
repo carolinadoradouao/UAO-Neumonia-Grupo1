@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f0f2ed" />
+    <title>{% block titulo %}Detección rápida de neumonía{% endblock %}</title>
+    <link
+      rel="preload"
+      href="{{ url_for('static', filename='fonts/public-sans-latin.woff2') }}"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="{{ url_for('static', filename='fonts/newsreader-latin.woff2') }}"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='estilos.css') }}"
+    />
+  </head>
+  <body>
+    <a class="salto-contenido" href="#contenido">Saltar al contenido</a>
+
+    <header class="barra-estudio">
+      <a class="marca" href="{{ url_for('web.index') }}">
+        <svg
+          class="marca-icono"
+          viewBox="0 0 32 32"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            x="3.5"
+            y="3.5"
+            width="25"
+            height="25"
+            rx="1.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+          />
+          <path
+            d="M9 10.5v11M23 10.5v11M9 16h4.5M18.5 16H23"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+            stroke-linecap="round"
+          />
+          <circle cx="16" cy="16" r="1.2" fill="currentColor" />
+        </svg>
+        <span class="marca-texto">
+          <strong>UAO Neumonía</strong>
+          <span>Lectura asistida de tórax</span>
+        </span>
+      </a>
+
+      <nav class="navegacion" aria-label="Secciones del sitio">
+        <a
+          href="{{ url_for('web.index') }}"
+          {% if request.endpoint == 'web.index' %}aria-current="page"{% endif %}
+        >
+          Nuevo estudio
+        </a>
+        <a
+          href="{{ url_for('web.faq') }}"
+          {% if request.endpoint == 'web.faq' %}aria-current="page"{% endif %}
+        >
+          Preguntas frecuentes
+        </a>
+        <a
+          href="{{ url_for('web.desarrolladores') }}"
+          {% if request.endpoint == 'web.desarrolladores' %}aria-current="page"{% endif %}
+        >
+          Desarrolladores
+        </a>
+      </nav>
+
+      <div class="barra-acciones">
+        <span class="estado-local">
+          <span class="estado-punto" aria-hidden="true"></span>
+          Entorno local
+        </span>
+        {% block barra_acciones %}{% endblock %}
+      </div>
+    </header>
+
+    <main id="contenido" class="contenido">
+      {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% if mensajes %}
+        <div class="mensajes" aria-live="polite">
+          {% for categoria, mensaje in mensajes %}
+          <p class="mensaje mensaje-{{ categoria }}" role="status">
+            {{ mensaje }}
+          </p>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block contenido %}{% endblock %}
+    </main>
+
+    <footer class="pie">
+      <div class="pie-texto">
+        <p>
+          Herramienta académica de apoyo. No es un dispositivo médico ni
+          sustituye el criterio de un profesional de la salud.
+        </p>
+        <nav class="pie-enlaces" aria-label="Enlaces del pie">
+          <a href="{{ url_for('web.faq') }}">Preguntas frecuentes</a>
+          <a href="{{ url_for('web.desarrolladores') }}">Desarrolladores</a>
+        </nav>
+      </div>
+      <p class="pie-meta">UAO · Grupo 1</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

@@ -21,9 +21,18 @@ models/
 *.jpg
 *.png
 
-# Salidas generadas por la aplicación
+# Salidas generadas por la aplicación (pueden contener datos personales)
 historial.csv
 Reporte*.pdf
+instance/
+/reportes/
+/web/reportes/
+
+# Activos locales de herramientas de agentes (no son producto)
+.archify/
+docs/arquitectura.browser-check.json
+docs/arquitectura.delivery.json
+docs/arquitectura.finalize*.json
 
 # Modelos y artefactos pesados
 model/
