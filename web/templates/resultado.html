@@ -194,25 +194,6 @@ Resultado del análisis · UAO Neumonía
 
                 <form
                     method="post"
-                    action="{{ url_for('web.enviar_correo', token=token) }}"
-                    data-ocupado="Enviando…"
-                >
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="{{ csrf_token() }}"
-                    />
-                    <button
-                        class="boton boton-secundario"
-                        type="submit"
-                        {% if not study.correo %}disabled{% endif %}
-                    >
-                        Enviar por correo
-                    </button>
-                </form>
-
-                <form
-                    method="post"
                     action="{{ url_for('web.guardar_estudio', token=token) }}"
                     data-ocupado="Guardando…"
                 >
@@ -227,12 +208,6 @@ Resultado del análisis · UAO Neumonía
                 </form>
             </div>
 
-            {% if not study.correo %}
-            <p class="nota">
-                Para enviar el informe, registra el correo del paciente en un
-                nuevo estudio.
-            </p>
-            {% endif %}
         </section>
 
     </aside>

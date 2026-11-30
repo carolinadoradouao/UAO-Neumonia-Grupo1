@@ -55,7 +55,7 @@ def init_app(app) -> None:
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+            "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; "
             "font-src 'self'; script-src 'self'; object-src 'none'; "
             "form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
         )

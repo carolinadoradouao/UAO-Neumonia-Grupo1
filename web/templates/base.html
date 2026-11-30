@@ -79,6 +79,12 @@
         >
           Desarrolladores
         </a>
+        <a
+          href="{{ url_for('web.historial') }}"
+          {% if request.endpoint == 'web.historial' %}aria-current="page"{% endif %}
+        >
+          Historial
+        </a>
       </nav>
 
       <div class="barra-acciones">

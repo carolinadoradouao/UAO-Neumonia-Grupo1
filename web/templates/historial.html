@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Historial · UAO Neumonía
+{% endblock %}
+
+{% block contenido %}
+
+<article class="pagina pagina-ancha">
+
+    <header class="portada">
+        <p class="ruta">Registro local</p>
+        <h1>Historial de estudios</h1>
+        <p class="entrada">
+            Estudios guardados en este equipo. Los datos no salen del equipo y
+            puedes eliminarlos en cualquier momento.
+        </p>
+    </header>
+
+    {% if registros %}
+    <div class="tabla-contenedor">
+        <table class="tabla-historial">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Documento</th>
+                    <th>Nombre</th>
+                    <th>Edad</th>
+                    <th>Sexo</th>
+                    <th>Teléfono</th>
+                    <th>Médico</th>
+                    <th>Diagnóstico</th>
+                    <th>Probabilidad</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for registro in registros %}
+                <tr>
+                    <td>{{ registro.fecha }}</td>
+                    <td>{{ registro.cedula }}</td>
+                    <td>{{ registro.nombre }}</td>
+                    <td>{{ registro.edad }}</td>
+                    <td>{{ registro.sexo }}</td>
+                    <td>{{ registro.telefono or "—" }}</td>
+                    <td>{{ registro.medico or "—" }}</td>
+                    <td>{{ registro.diagnostico }}</td>
+                    <td>{{ registro.probabilidad }} %</td>
+                    <td>
+                        <form
+                            method="post"
+                            action="{{ url_for('web.borrar_historial', indice=loop.index0) }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            />
+                            <button class="boton boton-fantasma" type="submit">
+                                Borrar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <section class="panel panel-vacio">
+        <p>Aún no hay estudios guardados.</p>
+        <p class="nota">
+            Analiza una radiografía y usa «Guardar en historial» para que el
+            estudio aparezca aquí.
+        </p>
+    </section>
+    {% endif %}
+
+</article>
+
+{% endblock %}

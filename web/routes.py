@@ -7,6 +7,8 @@ gestionan los mensajes para el usuario. La validación de negocio vive en
 
 from __future__ import annotations
 
+import io
+
 from flask import (
     Blueprint,
     abort,
@@ -73,6 +75,46 @@ def faq():
 def desarrolladores():
     """Presenta al equipo que desarrolló la herramienta."""
     return render_template("desarrolladores.html")
+
+
+@bp.get("/historial")
+def historial():
+    """Muestra el historial de estudios guardados."""
+    registros = history.leer_historial(current_app.config["HISTORIAL_PATH"])
+    return render_template("historial.html", registros=registros)
+
+
+@bp.post("/historial/<int:indice>/borrar")
+def borrar_historial(indice: int):
+    """Elimina un registro del historial local."""
+    if history.borrar_estudio(current_app.config["HISTORIAL_PATH"], indice):
+        flash("Registro eliminado del historial.", "exito")
+    else:
+        flash("No se pudo eliminar el registro.", "error")
+
+    return redirect(url_for("web.historial"), code=303)
+
+
+@bp.post("/vista-previa")
+def vista_previa():
+    """Devuelve una vista previa PNG de la radiografía subida.
+
+    Se usa desde el navegador para previsualizar archivos DICOM, que el
+    cliente no puede decodificar por sí mismo.
+    """
+    upload = request.files.get("imagen")
+    if upload is None or not upload.filename:
+        return "", 400
+
+    try:
+        imagen = service.load_preview_image(upload)
+    except ValueError:
+        return "", 415
+
+    return send_file(
+        io.BytesIO(render.to_png_bytes(imagen)),
+        mimetype="image/png",
+    )
 
 
 @bp.post("/predecir")

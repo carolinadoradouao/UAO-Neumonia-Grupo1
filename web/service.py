@@ -124,6 +124,36 @@ def predict_upload(upload) -> Prediction:
     return predict_array(array)
 
 
+def load_preview_image(upload) -> Image.Image:
+    """Carga una radiografía subida como imagen Pillow para la vista previa.
+
+    Reutiliza la lectura de ``integrator`` (DICOM o imagen convencional) sin
+    ejecutar la inferencia, de modo que el navegador pueda previsualizar
+    también los archivos DICOM, que no decodifica de forma nativa.
+
+    Args:
+        upload: Objeto con ``filename`` y ``save`` (``FileStorage`` de Werkzeug).
+
+    Returns:
+        Imagen de Pillow lista para codificarse como PNG.
+
+    Raises:
+        ValueError: Si la extensión no está soportada o el archivo está vacío.
+    """
+    suffix = validate_suffix(upload.filename)
+
+    with tempfile.TemporaryDirectory(prefix="uao_neumonia_") as tmpdir:
+        path = Path(tmpdir) / f"vista{suffix}"
+        upload.save(path)
+
+        if not path.is_file() or path.stat().st_size == 0:
+            raise ValueError("El archivo está vacío.")
+
+        array, _ = integrator.load_image(str(path))
+
+    return _to_pil(array)
+
+
 def _to_pil(array) -> Image.Image:
     """Convierte el arreglo leído en una imagen de Pillow mostrable."""
     if isinstance(array, Image.Image):

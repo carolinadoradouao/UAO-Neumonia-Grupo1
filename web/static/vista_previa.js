@@ -3,6 +3,7 @@ const contenedor = document.getElementById("contenedor-vista-previa");
 const imagen = document.getElementById("vista-previa");
 const aviso = document.getElementById("aviso-archivo");
 const zona = document.querySelector(".zona-archivo");
+const tokenCsrf = document.querySelector('input[name="csrf_token"]');
 
 let urlAnterior = null;
 
@@ -23,15 +24,61 @@ const formatearTamano = (bytes) => {
   return `${valor.toFixed(indice === 0 ? 0 : 1)} ${unidades[indice]}`;
 };
 
+const liberarUrl = () => {
+  if (urlAnterior) {
+    URL.revokeObjectURL(urlAnterior);
+    urlAnterior = null;
+  }
+};
+
 const limpiar = () => {
   contenedor.hidden = true;
   imagen.removeAttribute("src");
   imagen.hidden = false;
   aviso.textContent = "";
 
-  if (urlAnterior) {
-    URL.revokeObjectURL(urlAnterior);
-    urlAnterior = null;
+  liberarUrl();
+};
+
+const esImagenNavegable = (archivo) =>
+  Boolean(archivo.type && archivo.type.startsWith("image/"));
+
+const mostrarImagenLocal = (archivo, detalle) => {
+  const lector = new FileReader();
+  lector.onload = () => {
+    liberarUrl();
+    imagen.src = lector.result;
+    imagen.hidden = false;
+    aviso.textContent = detalle;
+  };
+  lector.readAsDataURL(archivo);
+};
+
+const mostrarDicom = async (archivo, detalle) => {
+  try {
+    const datos = new FormData();
+    datos.append("imagen", archivo);
+
+    const respuesta = await fetch("/vista-previa", {
+      method: "POST",
+      headers: tokenCsrf ? { "X-CSRF-Token": tokenCsrf.value } : {},
+      body: datos,
+    });
+
+    if (!respuesta.ok) {
+      throw new Error("vista previa no disponible");
+    }
+
+    const blob = await respuesta.blob();
+    liberarUrl();
+    urlAnterior = URL.createObjectURL(blob);
+    imagen.src = urlAnterior;
+    imagen.hidden = false;
+    aviso.textContent = detalle;
+  } catch {
+    imagen.removeAttribute("src");
+    imagen.hidden = true;
+    aviso.textContent = `${detalle} (no se pudo generar la vista previa)`;
   }
 };
 
@@ -44,22 +91,22 @@ const mostrarArchivo = (archivo) => {
   const tamano = formatearTamano(archivo.size);
   const detalle = tamano ? `${archivo.name} · ${tamano}` : archivo.name;
 
-  if (archivo.type && archivo.type.startsWith("image/")) {
-    if (urlAnterior) {
-      URL.revokeObjectURL(urlAnterior);
-    }
+  contenedor.hidden = false;
+  aviso.textContent = detalle;
+  imagen.hidden = true;
 
-    urlAnterior = URL.createObjectURL(archivo);
-    imagen.src = urlAnterior;
-    imagen.hidden = false;
-    aviso.textContent = detalle;
-  } else {
-    imagen.removeAttribute("src");
-    imagen.hidden = true;
-    aviso.textContent = `${detalle} (el DICOM se procesa al predecir)`;
+  if (esImagenNavegable(archivo)) {
+    mostrarImagenLocal(archivo, detalle);
+    return;
   }
 
-  contenedor.hidden = false;
+  if (/\.dcm$/i.test(archivo.name)) {
+    mostrarDicom(archivo, detalle);
+    return;
+  }
+
+  imagen.removeAttribute("src");
+  aviso.textContent = `${detalle} (formato sin vista previa)`;
 };
 
 if (input && contenedor && imagen && aviso) {

@@ -65,3 +65,50 @@ def guardar_estudio(study: Study, historial_path: Path) -> Path:
                 ]
             )
     return destino
+
+
+def leer_historial(historial_path: Path) -> list[dict]:
+    """Lee las filas del historial en orden cronológico.
+
+    Args:
+        historial_path: Archivo CSV de origen.
+
+    Returns:
+        Lista de diccionarios, uno por estudio. Vacía si el archivo no existe
+        o no tiene datos.
+    """
+    destino = Path(historial_path)
+    if not destino.exists():
+        return []
+
+    with destino.open(newline="", encoding="utf-8") as archivo:
+        return [dict(fila) for fila in csv.DictReader(archivo)]
+
+
+def borrar_estudio(historial_path: Path, indice: int) -> bool:
+    """Elimina el registro en la posición indicada y devuelve si hubo éxito.
+
+    Args:
+        historial_path: Archivo CSV de destino.
+        indice: Posición (basada en cero) de la fila a eliminar.
+
+    Returns:
+        ``True`` si la fila se eliminó; ``False`` si el índice no es válido.
+    """
+    destino = Path(historial_path)
+    filas = leer_historial(destino)
+
+    if not 0 <= indice < len(filas):
+        return False
+
+    filas.pop(indice)
+
+    with _LOCK:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with destino.open("w", newline="", encoding="utf-8") as archivo:
+            writer = csv.writer(archivo)
+            writer.writerow(FIELDS)
+            for fila in filas:
+                writer.writerow([fila[campo] for campo in FIELDS])
+
+    return True

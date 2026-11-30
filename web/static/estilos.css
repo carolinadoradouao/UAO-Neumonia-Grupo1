@@ -1265,6 +1265,64 @@ button[disabled]:hover {
   }
 }
 
+.pagina-ancha {
+  max-width: none;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.tabla-historial {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.tabla-historial th,
+.tabla-historial td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla-historial thead th {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tabla-historial tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tabla-historial tbody tr:hover {
+  background: var(--ok-soft);
+}
+
+.tabla-historial form {
+  margin: 0;
+}
+
+.panel-vacio {
+  max-width: 58ch;
+}
+
+.panel-vacio p {
+  margin: 0;
+}
+
+.panel-vacio .nota {
+  margin-top: 0.6rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

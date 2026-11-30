@@ -8,6 +8,7 @@ import io
 import numpy as np
 
 from web.email_service import EmailConfig, EmailDeliveryError
+from web.history import guardar_estudio, leer_historial
 
 
 def _crear_estudio(client, form_data, upload):
@@ -41,6 +42,40 @@ def test_post_sin_csrf_es_rechazado(client, upload):
     # Assert
     assert response.status_code == 400
     assert "CSRF" in response.get_data(as_text=True)
+
+
+def test_vista_previa_devuelve_png(client, csrf, fake_prediction):
+    # Arrange
+    upload = (io.BytesIO(b"datos"), "radiografia.dcm")
+
+    # Act
+    response = client.post(
+        "/vista-previa",
+        data={"imagen": upload},
+        headers={"X-CSRF-Token": csrf},
+        content_type="multipart/form-data",
+    )
+
+    # Assert
+    assert response.status_code == 200
+    assert response.mimetype == "image/png"
+    assert len(response.get_data()) > 0
+
+
+def test_vista_previa_rechaza_formato_no_soportado(client, csrf):
+    # Arrange
+    upload = (io.BytesIO(b"datos"), "radiografia.txt")
+
+    # Act
+    response = client.post(
+        "/vista-previa",
+        data={"imagen": upload},
+        headers={"X-CSRF-Token": csrf},
+        content_type="multipart/form-data",
+    )
+
+    # Assert
+    assert response.status_code == 415
 
 
 def test_predecir_sin_archivo_devuelve_400(client, form_data):
@@ -239,6 +274,60 @@ def test_guardar_estudio_escribe_csv(client, app, form_data, upload, fake_predic
     assert rows[0][0] == "fecha"
     assert rows[1][1] == "123456"
     assert rows[1][8] == "normal"
+
+
+def test_historial_vacio_muestra_mensaje(client):
+    # Act
+    response = client.get("/historial")
+
+    # Assert
+    assert response.status_code == 200
+    assert "Aún no hay estudios guardados" in response.get_data(as_text=True)
+
+
+def test_historial_muestra_registros_y_boton_borrar(client, app, make_study):
+    # Arrange
+    guardar_estudio(make_study(cedula="123456"), app.config["HISTORIAL_PATH"])
+
+    # Act
+    response = client.get("/historial")
+
+    # Assert
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "123456" in html
+    assert "historial/0/borrar" in html
+
+
+def test_borrar_historial_elimina_y_redirige(client, app, make_study, csrf):
+    # Arrange
+    guardar_estudio(make_study(cedula="123456"), app.config["HISTORIAL_PATH"])
+
+    # Act
+    response = client.post(
+        "/historial/0/borrar",
+        data={"csrf_token": csrf},
+    )
+
+    # Assert
+    assert response.status_code == 303
+    assert response.headers["Location"].endswith("/historial")
+    assert leer_historial(app.config["HISTORIAL_PATH"]) == []
+
+
+def test_borrar_historial_indice_invalido_no_rompe(client, app, make_study, csrf):
+    # Arrange
+    guardar_estudio(make_study(cedula="123456"), app.config["HISTORIAL_PATH"])
+
+    # Act
+    response = client.post(
+        "/historial/9/borrar",
+        data={"csrf_token": csrf},
+    )
+
+    # Assert
+    assert response.status_code == 303
+    assert len(leer_historial(app.config["HISTORIAL_PATH"])) == 1
 
 
 def test_cabeceras_de_seguridad(client):
