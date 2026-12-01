@@ -21,6 +21,11 @@ def _texto(data, key: str) -> str:
     return (data.get(key) or "").strip()
 
 
+def _linea(data, key: str) -> str:
+    """Normaliza un campo de una sola línea (sin saltos ni espacios dobles)."""
+    return " ".join(_texto(data, key).split())
+
+
 @dataclass(frozen=True)
 class StudyForm:
     """Datos del paciente ya validados.
@@ -33,6 +38,7 @@ class StudyForm:
         correo: Correo válido o cadena vacía.
         telefono: Teléfono con caracteres permitidos o cadena vacía.
         medico: Médico tratante o cadena vacía.
+        correo_medico: Correo del médico tratante o cadena vacía.
         observaciones: Observaciones clínicas o cadena vacía.
     """
 
@@ -44,6 +50,7 @@ class StudyForm:
     telefono: str
     medico: str
     observaciones: str
+    correo_medico: str = ""
 
     @classmethod
     def from_request(cls, request) -> StudyForm:
@@ -67,7 +74,7 @@ class StudyForm:
         if not CEDULA_PATTERN.fullmatch(cedula):
             raise ValueError("El documento debe contener solo dígitos (máximo 15).")
 
-        nombre = _texto(data, "nombre_paciente")
+        nombre = _linea(data, "nombre_paciente")
         if not nombre:
             raise ValueError("El nombre del paciente es obligatorio.")
         if len(nombre) > MAX_NOMBRE:
@@ -81,11 +88,11 @@ class StudyForm:
         if not 0 <= edad <= 120:
             raise ValueError("La edad debe estar entre 0 y 120 años.")
 
-        sexo = _texto(data, "sexo")
+        sexo = _linea(data, "sexo")
         if sexo not in SEXOS:
             raise ValueError("Selecciona un sexo válido.")
 
-        correo = _texto(data, "correo")
+        correo = _linea(data, "correo")
         if correo:
             if len(correo) > MAX_CORREO:
                 raise ValueError("El correo es demasiado largo.")
@@ -94,13 +101,24 @@ class StudyForm:
             if not EMAIL_PATTERN.fullmatch(correo):
                 raise ValueError(f"El correo no es válido: {correo}")
 
-        telefono = _texto(data, "telefono")
+        telefono = _linea(data, "telefono")
         if telefono and not TELEFONO_PATTERN.fullmatch(telefono):
             raise ValueError("El teléfono solo admite dígitos, espacios, +, -, ( y ).")
 
-        medico = _texto(data, "medico")
+        medico = _linea(data, "medico")
         if len(medico) > MAX_MEDICO:
             raise ValueError(f"El médico no puede superar {MAX_MEDICO} caracteres.")
+
+        correo_medico = _linea(data, "correo_medico")
+        if correo_medico:
+            if len(correo_medico) > MAX_CORREO:
+                raise ValueError("El correo del médico es demasiado largo.")
+            if "\r" in correo_medico or "\n" in correo_medico:
+                raise ValueError(
+                    "El correo del médico contiene caracteres no permitidos."
+                )
+            if not EMAIL_PATTERN.fullmatch(correo_medico):
+                raise ValueError(f"El correo del médico no es válido: {correo_medico}")
 
         observaciones = _texto(data, "observaciones")
         if len(observaciones) > MAX_OBSERVACIONES:
@@ -117,6 +135,7 @@ class StudyForm:
             telefono=telefono,
             medico=medico,
             observaciones=observaciones,
+            correo_medico=correo_medico,
         )
 
     def to_dict(self) -> dict:
@@ -130,4 +149,5 @@ class StudyForm:
             "telefono": self.telefono,
             "medico": self.medico,
             "observaciones": self.observaciones,
+            "correo_medico": self.correo_medico,
         }

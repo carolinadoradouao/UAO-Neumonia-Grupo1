@@ -16,6 +16,7 @@ def _datos(**overrides):
         "correo": "ana@example.com",
         "telefono": "3001234567",
         "medico": "Dra. Ruiz",
+        "correo_medico": "medico@example.com",
         "observaciones": "Sin hallazgos previos.",
     }
     data.update(overrides)
@@ -35,12 +36,44 @@ def test_formulario_valido():
 def test_campos_opcionales_vacios():
     # Act
     form = StudyForm.from_mapping(
-        _datos(correo="", telefono="", medico="", observaciones="")
+        _datos(
+            correo="",
+            telefono="",
+            medico="",
+            correo_medico="",
+            observaciones="",
+        )
     )
 
     # Assert
     assert form.correo == ""
     assert form.telefono == ""
+    assert form.correo_medico == ""
+    assert form.to_dict()["correo_medico"] == ""
+
+
+def test_formulario_normaliza_nombre_y_medico():
+    # Act
+    form = StudyForm.from_mapping(
+        _datos(nombre_paciente="  Ana\nPérez  ", medico="Dra.\tRuiz ")
+    )
+
+    # Assert
+    assert form.nombre == "Ana Pérez"
+    assert form.medico == "Dra. Ruiz"
+
+
+@pytest.mark.parametrize(
+    "correo_medico",
+    ["no-es-correo", "medico@example.com\nBcc: evil@example.com", "a@b"],
+)
+def test_formulario_rechaza_correo_medico_invalido(correo_medico):
+    # Act
+    with pytest.raises(ValueError, match="correo del médico"):
+        StudyForm.from_mapping(_datos(correo_medico=correo_medico))
+
+    # Assert
+    assert True
 
 
 @pytest.mark.parametrize(

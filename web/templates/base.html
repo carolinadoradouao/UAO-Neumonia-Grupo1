@@ -23,6 +23,7 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='estilos.css') }}"
     />
+    {% block estilos_extra %}{% endblock %}
   </head>
   <body>
     <a class="salto-contenido" href="#contenido">Saltar al contenido</a>
@@ -60,12 +61,32 @@
         </span>
       </a>
 
+      {% set cuenta = usuario_actual() %}
+      {% if cuenta or config.LOGIN_DISABLED %}
       <nav class="navegacion" aria-label="Secciones del sitio">
         <a
           href="{{ url_for('web.index') }}"
           {% if request.endpoint == 'web.index' %}aria-current="page"{% endif %}
         >
           Nuevo estudio
+        </a>
+        <a
+          href="{{ url_for('web.historial') }}"
+          {% if request.endpoint and request.endpoint.startswith('web.historial') %}aria-current="page"{% endif %}
+        >
+          Historial clínico
+        </a>
+        <a
+          href="{{ url_for('web.dashboard') }}"
+          {% if request.endpoint == 'web.dashboard' %}aria-current="page"{% endif %}
+        >
+          Dashboard
+        </a>
+        <a
+          href="{{ url_for('web.reportes') }}"
+          {% if request.endpoint and request.endpoint.startswith('web.reportes') %}aria-current="page"{% endif %}
+        >
+          Reportes
         </a>
         <a
           href="{{ url_for('web.faq') }}"
@@ -79,19 +100,29 @@
         >
           Desarrolladores
         </a>
-        <a
-          href="{{ url_for('web.historial') }}"
-          {% if request.endpoint == 'web.historial' %}aria-current="page"{% endif %}
-        >
-          Historial
-        </a>
       </nav>
+      {% endif %}
 
       <div class="barra-acciones">
+        {% if cuenta %}
+        <a class="estado-local" href="{{ url_for('auth.cambiar_contrasena') }}">
+          <span class="estado-punto" aria-hidden="true"></span>
+          {{ cuenta.nombre }}
+        </a>
+        <form method="post" action="{{ url_for('auth.salir') }}">
+          <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+          />
+          <button class="boton-enlace" type="submit">Salir</button>
+        </form>
+        {% else %}
         <span class="estado-local">
           <span class="estado-punto" aria-hidden="true"></span>
           Entorno local
         </span>
+        {% endif %}
         {% block barra_acciones %}{% endblock %}
       </div>
     </header>
@@ -108,6 +139,13 @@
         </div>
         {% endif %}
       {% endwith %}
+
+      {% if cuenta and cuenta.debe_cambiar %}
+      <p class="mensaje mensaje-error" role="alert">
+        Estás usando la contraseña inicial. Cámbiala en
+        <a href="{{ url_for('auth.cambiar_contrasena') }}">Mi cuenta</a>.
+      </p>
+      {% endif %}
 
       {% block contenido %}{% endblock %}
     </main>

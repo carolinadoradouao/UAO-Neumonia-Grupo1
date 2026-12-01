@@ -90,21 +90,24 @@ make check    # lint + formato + pruebas
 ### Uso de la interfaz web
 
 - Completa los datos del paciente: cédula, nombre, edad, sexo, correo, teléfono, médico
-  tratante y observaciones.
+  tratante, correo del médico y observaciones.
 - Adjunta la radiografía en formato DICOM, JPG o PNG (imágenes de prueba en
   https://drive.google.com/drive/folders/1WOuL0wdVC6aojy8IfssHcqZ4Up14dy0g?usp=drive_link).
 - Presiona **Analizar** y espera unos segundos: verás la radiografía original, el mapa de
   calor Grad-CAM y las regiones señaladas con círculos rojos.
-- Descarga el informe en PDF, imprímelo o envíalo por correo si el servidor tiene SMTP
-  configurado.
-- Consulta el historial local de estudios y elimina los que ya no necesites.
+- El análisis se guarda **automáticamente** en el historial clínico con fecha, paciente,
+  imágenes, resultado, probabilidad y usuario.
+- Descarga el informe en PDF, imprímelo o envíalo por correo al paciente con copia al
+  médico.
+- Consulta el historial clínico con búsqueda y filtros, revisa el dashboard y exporta
+  reportes en PDF, Excel o CSV.
 
 ---
 
 ## Interfaz web local
 
 La web reutiliza el dominio de inferencia de `src/integrator.py` y añade el informe PDF,
-el envío por correo y el historial.
+el envío por correo, el historial clínico en SQLite, el dashboard y las exportaciones.
 
 ```bash
 # Arrancar el servidor local (http://127.0.0.1:5000)
@@ -113,13 +116,55 @@ make web
 uv run python web_server.py
 ```
 
-Flujo: formulario del paciente → predicción → resultado con original y Grad-CAM →
-descargar PDF → imprimir → enviar por correo → guardar en el historial.
+Flujo: inicio de sesión → formulario del paciente → predicción → resultado con original y
+Grad-CAM → guardado automático en el historial → descargar PDF → enviar por correo →
+consultar dashboard y reportes.
+
+En el primer arranque se crea la base `instance/clinica.db` y la cuenta inicial definida
+por `ADMIN_USER` y `ADMIN_PASSWORD` (por defecto `admin` / `admin123`). La aplicación
+obliga a cambiarla desde **Mi cuenta**; no expongas el servidor fuera de `127.0.0.1`.
+
+Rutas principales:
+
+| Ruta | Contenido |
+|------|-----------|
+| `/` | Formulario de un nuevo estudio |
+| `/dashboard` | KPIs, análisis por día y por mes, distribución por clase |
+| `/historial` | Búsqueda, filtros, orden y paginación del historial clínico |
+| `/historial/<id>` | Ficha completa con imágenes, interpretación y acciones |
+| `/reportes` | Exportaciones CSV/Excel/PDF y auditoría reciente |
+| `/auditoria` | Traza de accesos, borrados, exportaciones y envíos |
+| `/ingresar`, `/cuenta/contrasena` | Acceso y cambio de contraseña |
+
+### Informes y reportes
+
+- **PDF individual:** logo vectorial, datos del paciente, resultado, probabilidad,
+  interpretación, radiografía, Grad-CAM, conclusión automática y aviso legal.
+- **PDF ejecutivo:** indicadores, gráficas de barras mensuales y diarias, detalle mensual y
+  lectura ejecutiva.
+- **Excel:** hoja de pacientes con autofiltro y hoja de resumen con gráfica nativa.
+- **CSV:** mismas columnas que Excel, con `utf-8-sig` para conservar las tildes.
+
+La lógica vive en `web/medical_reports.py`, `web/exports.py` y `web/clinical.py`; las rutas
+solo orquestan y registran la acción en auditoría. La decisión completa está en el
+[ADR 0003](docs/adr/0003-historial-clinico-sqlite.md) y el estándar de documentos en las
+skills `.opencode/skills/professional-medical-reports/` y
+`.opencode/skills/medical-report-generator/`.
+
+### Seguridad del historial clínico
+
+- Sesión Flask con contraseña derivada por PBKDF2-HMAC-SHA256 y sal aleatoria.
+- CSRF en todos los formularios, cabeceras CSP estrictas y `no-store`.
+- Validación y escapado de todo texto del paciente (Jinja2 y ReportLab).
+- Las imágenes se sirven por `/evidencias/<id>/<tipo>` y solo si la ruta resuelta queda
+  dentro de `EVIDENCE_DIR`.
+- Cada acceso, borrado, descarga, exportación y envío deja un evento en `auditoria`.
 
 La interfaz sigue una estética de estación de lectura: fondo de papel frío, tipografía
 editorial para los títulos y paneles oscuros para las radiografías. Las fuentes
 (Newsreader y Public Sans) se sirven desde `web/static/fonts/`, así que la aplicación
-funciona sin conexión y sin peticiones a terceros.
+funciona sin conexión y sin peticiones a terceros. Bootstrap 5 y Chart.js están
+vendorizados en `web/static/vendor/` para respetar el CSP (sin CDN ni scripts inline).
 
 El resultado incluye una lectura detallada (hallazgos, recomendaciones, signos de alarma
 y limitaciones) y una tercera imagen con las regiones de mayor atención del Grad-CAM
@@ -143,15 +188,20 @@ make web
 - En Gmail/Outlook usa un **token de aplicación**, no la contraseña principal.
 - Si `SMTP_HOST` no está definido, la aplicación sigue funcionando y avisa al intentar
   enviar el informe.
-- El destinatario es el correo registrado en el formulario del paciente.
+- El destinatario principal es el correo del paciente; si el formulario incluye
+  **correo del médico**, este recibe una copia (campo `Cc`).
+- El mensaje adjunta el PDF y las imágenes del estudio. Las direcciones se validan antes
+  de construir las cabeceras para impedir inyección.
 
 ### Privacidad y datos
 
-- Los PDF y el historial se guardan en `instance/`, **fuera de Git**.
-- La aplicación escucha solo en `127.0.0.1`, no tiene autenticación y no debe exponerse a
-  internet ni a la red local.
+- La base clínica, las imágenes y los PDF se guardan en `instance/`, **fuera de Git**:
+  `clinica.db`, `evidencias/<uuid>/` y `reportes/`.
+- La aplicación escucha solo en `127.0.0.1`, exige inicio de sesión y no debe exponerse a
+  internet ni a la red local. Cambia la contraseña inicial en el primer uso.
 - Los estudios en memoria caducan a la hora (`STUDY_TTL_SECONDS`) y los PDF se retienen
   30 días por defecto (`REPORT_RETENTION_DAYS`).
+- El borrado de un análisis elimina la fila y su carpeta de evidencias, y queda auditado.
 
 ---
 
@@ -169,21 +219,28 @@ UAO-Neumonia-Grupo1/
 │   ├── regions.py           # Regiones del Grad-CAM en círculos rojos
 │   └── integrator.py
 ├── web/                     # Capa de entrega HTTP
-│   ├── __init__.py          # create_app()
+│   ├── __init__.py          # create_app(), BD y manejo de errores
 │   ├── config.py            # Configuración por entorno
+│   ├── auth.py              # Sesión, PBKDF2 y cambio de contraseña
+│   ├── audit.py             # Traza de acciones sensibles
+│   ├── clinical.py          # Historial SQLite, filtros y estadísticas
+│   ├── db.py                # Esquema y conexión SQLite
 │   ├── diagnostico.py       # Lectura clínica detallada (web, PDF y correo)
+│   ├── exports.py           # Exportación CSV y Excel
+│   ├── medical_reports.py   # Informes PDF clínicos y ejecutivos
+│   ├── clinical_email.py    # Correo al paciente con copia al médico
 │   ├── forms.py             # Validación del formulario
 │   ├── routes.py            # Rutas HTTP
 │   ├── service.py           # Predicción y lock de inferencia
 │   ├── store.py             # Estudios recientes por token
-│   ├── pdf_service.py       # Informe PDF (ReportLab)
+│   ├── pdf_service.py       # PDF del estudio recién predicho
 │   ├── email_service.py     # Envío SMTP
-│   ├── history.py           # Historial CSV
+│   ├── history.py           # Historial CSV heredado
 │   ├── security.py          # CSRF y cabeceras
 │   ├── render.py            # Imágenes → data URI
 │   ├── templates/
-│   └── static/
-├── instance/                # PDF e historial generados (no versionado)
+│   └── static/              # CSS, JS, fuentes y vendor (Bootstrap/Chart.js)
+├── instance/                # BD, evidencias y PDF generados (no versionado)
 ├── model/                   # Pesos entrenados (no versionados)
 ├── tests/                   # Pruebas automatizadas
 ├── docs/                    # Documentación, ADRs e investigación
@@ -213,7 +270,7 @@ dominio reutilizable.
 
 ```
 Navegador
-   │ HTTP + CSRF
+   │ HTTP + CSRF + sesión
    ▼
 web/ (Flask)
    ├── routes.py ───────► service.py ──► src/integrator.py
@@ -221,18 +278,27 @@ web/ (Flask)
    │                                        ├── preprocess_img
    │                                        ├── load_model
    │                                        └── grad_cam ──► src/overlay.py
+   ├── auth.py (sesión, PBKDF2) ──► db.py (SQLite)
+   ├── clinical.py (historial, filtros, KPIs) ──► db.py
    ├── diagnostico.py (lectura clínica)
-   ├── pdf_service.py (ReportLab) ──► instance/reportes/
+   ├── medical_reports.py (ReportLab) ──► instance/reportes/
+   ├── exports.py (openpyxl / CSV) ─────► instance/reportes/
+   ├── clinical_email.py (SMTP + adjuntos)
+   ├── pdf_service.py (ReportLab) ──────► instance/reportes/
    ├── email_service.py (SMTP)
-   ├── history.py (CSV) ────────────► instance/historial.csv
+   ├── history.py (CSV heredado) ───────► instance/historial.csv
+   ├── audit.py ────────────────────────► auditoria
    └── store.py (token + TTL)
 ```
 
 - **Dominio:** `read_img.py`, `preprocess_img.py`, `grad_cam.py` y `load_model.py`.
 - **Orquestador:** `integrator.py` conserva el orden de ejecución y devuelve etiqueta,
   probabilidad y mapa de calor.
-- **Presentación:** `web/` renderiza el formulario, el resultado, el PDF, el correo y el
-  historial; `diagnostico.py` traduce la predicción a una lectura comprensible.
+- **Presentación:** `web/` renderiza el formulario, el resultado, el historial, el
+  dashboard, los reportes y el correo; `diagnostico.py` traduce la predicción a una
+  lectura comprensible.
+- **Persistencia:** SQLite (`instance/clinica.db`) guarda análisis, operadores y auditoría;
+  las imágenes viven en `instance/evidencias/<uuid>/`.
 
 ### Arquitectura de runtime (web)
 
@@ -241,7 +307,7 @@ está en [`docs/arquitectura.json`](./docs/arquitectura.json).
 
 ```mermaid
 flowchart LR
-    N[Navegador] -->|HTTP + CSRF| W[web/ Flask]
+    N[Navegador] -->|HTTP + CSRF + sesión| W[web/ Flask]
     W --> I[src/integrator]
     I --> R[read_img]
     I --> P[preprocess_img]
@@ -249,11 +315,21 @@ flowchart LR
     I --> G[grad_cam]
     G --> O[src/overlay]
     G --> RG[src/regions]
+    W --> A[auth]
+    W --> C[clinical]
     W --> S[StudyStore<br/>token + TTL]
+    W --> MR[medical_reports<br/>ReportLab]
+    W --> X[exports<br/>CSV / Excel]
+    W --> CE[clinical_email<br/>SMTP + adjuntos]
     W --> PDF[pdf_service<br/>ReportLab]
     W --> EM[email_service<br/>SMTP]
-    W --> H[history<br/>CSV]
-    PDF --> D[(instance/reportes)]
+    W --> H[history<br/>CSV heredado]
+    A --> DB[(instance/clinica.db)]
+    C --> DB
+    C --> E[(instance/evidencias)]
+    MR --> D[(instance/reportes)]
+    X --> D
+    PDF --> D
     H --> D2[(instance/historial.csv)]
 ```
 
@@ -305,13 +381,20 @@ extensión aproximadas.
 
 ### Capa web (`web/`)
 
-- `routes.py` — rutas HTTP delgadas (formulario, resultado, PDF, correo, historial, FAQ y
-  desarrolladores).
+- `routes.py` — rutas HTTP delgadas (formulario, resultado, historial clínico, dashboard,
+  reportes, evidencias, PDF, correo, FAQ y desarrolladores).
+- `auth.py` — sesión, PBKDF2, guardián global y cambio de contraseña.
+- `db.py` — esquema SQLite, conexión por petición y cuenta inicial.
+- `clinical.py` — persistencia del historial, búsquedas, paginación, KPIs y evidencias.
+- `audit.py` — traza de accesos y acciones sensibles.
+- `medical_reports.py` — informes PDF individuales y ejecutivos con ReportLab.
+- `exports.py` — exportación del historial a CSV y Excel con resumen y gráfica.
+- `clinical_email.py` — envío del informe al paciente con copia al médico.
 - `service.py` — orquesta la predicción y serializa la inferencia con un lock.
 - `diagnostico.py` — lectura clínica detallada compartida por web, PDF y correo.
 - `store.py` — estudios recientes en memoria con token y TTL.
-- `pdf_service.py` / `email_service.py` — informe PDF y envío SMTP.
-- `history.py` — historial CSV local.
+- `pdf_service.py` / `email_service.py` — PDF del estudio recién predicho y SMTP.
+- `history.py` — historial CSV heredado (compatibilidad y exportación ligera).
 - `security.py` — CSRF por sesión y cabeceras de seguridad.
 - `forms.py` — validación de los datos del paciente.
 - `render.py` — imágenes a PNG y data URI.

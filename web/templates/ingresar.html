@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Ingresar · UAO Neumonía
+{% endblock %}
+
+{% block estilos_extra %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+/>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+{% endblock %}
+
+{% block contenido %}
+
+<div class="admin-page">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-5">
+
+      <div class="panel-clinico mt-4">
+        <p class="ruta">Acceso restringido</p>
+        <h1 class="h3 mb-2">Historial clínico</h1>
+        <p class="panel-nota mb-4">
+          Inicia sesión para consultar pacientes, descargar informes y usar el
+          tablero. La cuenta inicial se configura con las variables
+          <code>ADMIN_USER</code> y <code>ADMIN_PASSWORD</code>.
+        </p>
+
+        <form method="post" action="{{ url_for('auth.ingresar') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="next" value="{{ destino }}" />
+
+          <div class="mb-3">
+            <label class="form-label" for="usuario">Usuario</label>
+            <input
+              class="form-control"
+              id="usuario"
+              name="usuario"
+              type="text"
+              autocomplete="username"
+              required
+              autofocus
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="password">Contraseña</label>
+            <input
+              class="form-control"
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button class="btn btn-success w-100" type="submit">
+            Ingresar
+          </button>
+        </form>
+      </div>
+
+      <p class="aviso-legal mt-3">
+        Este equipo almacena datos personales de salud. Cierra la sesión al
+        terminar y no compartas tus credenciales.
+      </p>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

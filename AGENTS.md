@@ -85,18 +85,28 @@ En OpenCode la preferencia se aplica automáticamente mediante la regla
 - `web_server.py` — único punto de entrada de la aplicación (Flask).
 - `src/` — módulos reutilizables, importados como `src.<modulo>` (namespace package).
   - `src/regions.py` — detecta las regiones del Grad-CAM y las encierra en círculos rojos.
-- `web/` — capa HTTP: formularios, rutas, servicio, PDF, correo, historial y CSRF.
+- `web/` — capa HTTP: formularios, rutas, servicio, PDF, correo, historial clínico,
+  dashboard, reportes y CSRF.
   - `web/diagnostico.py` — lectura clínica detallada compartida por web, PDF y correo.
+  - `web/db.py` + `web/clinical.py` — SQLite del historial (análisis, filtros, KPIs).
+  - `web/auth.py` + `web/audit.py` — sesión, PBKDF2 y traza de acciones sensibles.
+  - `web/medical_reports.py` + `web/exports.py` — PDF profesional, Excel y CSV.
+  - `web/clinical_email.py` — informe al paciente con copia al médico y adjuntos.
 - `tests/` — pruebas con `pytest` (patrón AAA).
 - `docs/` — documentación, ADRs y notas de investigación.
 - `.opencode/skills/frontend-design/` — guía de dirección visual para la interfaz web.
-- `instance/` — PDF e historial generados (NO versionar; contiene datos personales).
+- `.opencode/skills/professional-medical-reports/` — estándar de informes clínicos.
+- `.opencode/skills/medical-report-generator/` — procedimiento del informe individual.
+- `instance/` — base clínica, evidencias y PDF (NO versionar; datos personales).
 - `model/` — pesos entrenados (no versionados).
 - `CONSTITUTION.md` — fuente única de verdad.
 
 > El correo SMTP se configura por entorno (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`,
 > `SMTP_FROM`); la plantilla está en `.env.example`. Sin configuración la web funciona,
-> pero avisa al intentar enviar.
+> pero avisa al intentar enviar. El destinatario es el paciente y el médico va en copia.
+>
+> El historial clínico exige sesión (`ADMIN_USER`/`ADMIN_PASSWORD`); la contraseña inicial
+> se marca para cambio. `LOGIN_DISABLED=true` existe solo para pruebas automatizadas.
 - Estilo impuesto por **Ruff** (comillas dobles; `line-length = 88`).
 - Idioma: UI, comentarios y commits en español; identificadores en inglés.
 

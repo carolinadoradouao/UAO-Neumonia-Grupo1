@@ -39,6 +39,8 @@ class Study:
         created_at: Momento en que se guardó el estudio.
         regions: Regiones de atención detectadas en el mapa de calor.
         annotated_png: Radiografía con círculos rojos, si hay regiones.
+        correo_medico: Correo del médico tratante (opcional, para la copia).
+        analysis_id: Identificador en el historial clínico, si se guardó.
     """
 
     cedula: str
@@ -56,6 +58,8 @@ class Study:
     created_at: datetime = field(default_factory=datetime.now)
     regions: tuple[Region, ...] = ()
     annotated_png: bytes = b""
+    correo_medico: str = ""
+    analysis_id: int = 0
 
 
 class StudyStore:

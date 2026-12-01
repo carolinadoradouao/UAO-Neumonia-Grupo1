@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Reportes · UAO Neumonía
+{% endblock %}
+
+{% block estilos_extra %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+/>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+{% endblock %}
+
+{% block contenido %}
+
+{% set consulta = request.query_string.decode() %}
+
+<div class="admin-page">
+
+  <header class="admin-encabezado">
+    <div>
+      <p class="ruta">Reportes</p>
+      <h1>Reportes estadísticos</h1>
+      <p>
+        Exporta el historial clínico completo a CSV, Excel o PDF. Los archivos
+        se generan en el equipo y conservan los filtros activos.
+      </p>
+    </div>
+    <div class="exportar-grupo">
+      <button
+        class="btn btn-success"
+        type="button"
+        data-bs-toggle="modal"
+        data-bs-target="#modal-reportes"
+      >
+        Generar reporte
+      </button>
+    </div>
+  </header>
+
+  <section class="row g-3" aria-label="Indicadores del reporte">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card kpi-teal">
+        <p class="kpi-etiqueta">Pacientes</p>
+        <p class="kpi-valor">{{ datos.total }}</p>
+        <p class="kpi-nota">Total de análisis registrados.</p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card kpi-rojo">
+        <p class="kpi-etiqueta">Positivos</p>
+        <p class="kpi-valor">{{ datos.positivos }}</p>
+        <p class="kpi-nota">Casos compatibles con neumonía.</p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card">
+        <p class="kpi-etiqueta">Negativos</p>
+        <p class="kpi-valor">{{ datos.negativos }}</p>
+        <p class="kpi-nota">Radiografías sin hallazgos.</p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card kpi-teal">
+        <p class="kpi-etiqueta">Tasa de neumonía</p>
+        <p class="kpi-valor">
+          {{ "%.2f"|format(datos.porcentaje) }}<span class="fs-5"> %</span>
+        </p>
+        <p class="kpi-nota">Sobre el total del periodo.</p>
+      </article>
+    </div>
+
+  </section>
+
+  <section class="row g-3 mt-1">
+    <div class="col-12 col-xl-6">
+      <div class="panel-clinico">
+        <h2>Tendencia mensual</h2>
+        <div class="grafica">
+          <canvas id="grafica-mes" aria-label="Tendencia mensual" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-6">
+      <div class="panel-clinico">
+        <h2>Actividad diaria · últimos 14 días</h2>
+        <div class="grafica">
+          <canvas id="grafica-dia" aria-label="Actividad diaria" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="row g-3 mt-1">
+
+    <div class="col-12 col-xl-7">
+      <div class="panel-clinico tabla-reportes">
+        <h2>Detalle mensual</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Mes</th>
+                <th scope="col" class="text-end">Análisis</th>
+                <th scope="col" class="text-end">Positivos</th>
+                <th scope="col" class="text-end">Negativos</th>
+                <th scope="col" class="text-end">% neumonía</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in datos.por_mes %}
+              {% set negativos = item.total - item.positivos %}
+              {% set tasa = (item.positivos / item.total * 100) if item.total else 0 %}
+              <tr>
+                <td>{{ item.mes }}</td>
+                <td class="text-end">{{ item.total }}</td>
+                <td class="text-end">{{ item.positivos }}</td>
+                <td class="text-end">{{ negativos }}</td>
+                <td class="text-end">{{ "%.1f"|format(tasa) }} %</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <div class="panel-clinico">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h2 class="mb-0">Auditoría reciente</h2>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('web.auditoria') }}">
+            Ver todo
+          </a>
+        </div>
+        {% if eventos %}
+        <ul class="list-unstyled mb-0">
+          {% for evento in eventos %}
+          <li class="mb-2 pb-2 border-bottom">
+            <span class="paciente-nombre">{{ evento.accion }}</span>
+            <span class="paciente-meta">
+              {{ evento.fecha }} · {{ evento.usuario }} · {{ evento.detalle }}
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="panel-nota mb-0">Todavía no hay eventos registrados.</p>
+        {% endif %}
+      </div>
+    </div>
+
+  </section>
+
+  <p class="aviso-legal mt-3">
+    Los reportes exportados contienen datos personales de salud. Guárdalos en
+    un medio protegido y elimínalos cuando ya no sean necesarios.
+  </p>
+
+  <div
+    class="modal fade modal-clinico"
+    id="modal-reportes"
+    tabindex="-1"
+    aria-labelledby="titulo-modal-reportes"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="titulo-modal-reportes">
+            Generar reporte
+          </h2>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Cerrar"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <p class="panel-nota">
+            Se exportarán {{ datos.total }} análisis
+            {% if consulta %}con los filtros activos{% else %}registrados{% endif %}.
+            El archivo se descarga en este equipo.
+          </p>
+
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <div class="panel-clinico h-100">
+                <h3 class="h6">PDF ejecutivo</h3>
+                <p class="panel-nota">
+                  Indicadores, gráficas mensuales y diarias, detalle mensual y
+                  lectura ejecutiva.
+                </p>
+                <a
+                  class="btn btn-success w-100"
+                  href="{{ url_for('web.exportar_reporte', formato='pdf') }}{% if consulta %}?{{ consulta }}{% endif %}"
+                >
+                  Descargar PDF
+                </a>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div class="panel-clinico h-100">
+                <h3 class="h6">Excel</h3>
+                <p class="panel-nota">
+                  Hoja de pacientes con autofiltro y hoja de resumen con gráfica
+                  nativa.
+                </p>
+                <a
+                  class="btn btn-outline-secondary w-100"
+                  href="{{ url_for('web.exportar_reporte', formato='xlsx') }}{% if consulta %}?{{ consulta }}{% endif %}"
+                >
+                  Descargar Excel
+                </a>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div class="panel-clinico h-100">
+                <h3 class="h6">CSV</h3>
+                <p class="panel-nota">
+                  Datos tabulares para analizarlos en otra herramienta. No
+                  incluye gráficas.
+                </p>
+                <a
+                  class="btn btn-outline-secondary w-100"
+                  href="{{ url_for('web.exportar_reporte', formato='csv') }}{% if consulta %}?{{ consulta }}{% endif %}"
+                >
+                  Descargar CSV
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="application/json" id="datos-series">{{ series|tojson }}</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}

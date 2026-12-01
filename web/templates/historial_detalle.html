@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+{{ analisis.nombre }} · Historial clínico
+{% endblock %}
+
+{% block estilos_extra %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+/>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+{% endblock %}
+
+{% block contenido %}
+
+<div class="admin-page">
+
+  <header class="admin-encabezado">
+    <div>
+      <p class="ruta">
+        <a href="{{ url_for('web.historial') }}">Historial clínico</a> ·
+        Análisis #{{ "%06d"|format(analisis.id) }}
+      </p>
+      <h1>{{ analisis.nombre }}</h1>
+      <p>
+        Documento {{ analisis.cedula }} · {{ analisis.edad }} años ·
+        {{ analisis.sexo }} · {{ analisis.fecha_texto }}
+      </p>
+    </div>
+    <div class="admin-acciones">
+      <a
+        class="btn btn-outline-secondary"
+        href="{{ url_for('web.historial') }}"
+      >
+        Volver
+      </a>
+      <a
+        class="btn btn-success"
+        href="{{ url_for('web.descargar_informe', analysis_id=analisis.id) }}"
+      >
+        Descargar informe PDF
+      </a>
+    </div>
+  </header>
+
+  <div class="row g-3">
+
+    <div class="col-12 col-xl-8">
+
+      <section class="panel-clinico mb-3" aria-labelledby="titulo-imagenes">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="mb-0" id="titulo-imagenes">Estudio de imagen</h2>
+          <span class="badge-resultado {{ 'positivo' if analisis.positivo else 'negativo' }}">
+            {{ analisis.condicion }}
+          </span>
+        </div>
+
+        <div class="detalle-imagenes">
+          {% if rutas.original %}
+          <figure>
+            <img
+              src="{{ url_for('web.evidencia', analysis_id=analisis.id, tipo='original') }}"
+              alt="Radiografía original de {{ analisis.nombre }}"
+            />
+            <figcaption>Radiografía original</figcaption>
+          </figure>
+          {% endif %}
+
+          {% if rutas.heatmap %}
+          <figure>
+            <img
+              src="{{ url_for('web.evidencia', analysis_id=analisis.id, tipo='heatmap') }}"
+              alt="Mapa de calor Grad-CAM del análisis"
+            />
+            <figcaption>Mapa de calor Grad-CAM</figcaption>
+          </figure>
+          {% endif %}
+
+          {% if rutas.anotada %}
+          <figure>
+            <img
+              src="{{ url_for('web.evidencia', analysis_id=analisis.id, tipo='anotada') }}"
+              alt="Radiografía con regiones señaladas en rojo"
+            />
+            <figcaption>Regiones señaladas por el modelo</figcaption>
+          </figure>
+          {% endif %}
+        </div>
+
+        {% if not rutas.original and not rutas.heatmap %}
+        <p class="panel-nota">
+          Las imágenes de este registro no están disponibles en el equipo.
+        </p>
+        {% endif %}
+      </section>
+
+      <section class="panel-clinico mb-3" aria-labelledby="titulo-lectura">
+        <h2 id="titulo-lectura">Interpretación del modelo</h2>
+        <p>{{ diagnostico.summary }}</p>
+
+        <h3 class="h6 mt-3">Hallazgos</h3>
+        <ul>
+          {% for hallazgo in diagnostico.findings %}
+          <li>{{ hallazgo }}</li>
+          {% endfor %}
+        </ul>
+
+        <h3 class="h6 mt-3">Recomendaciones</h3>
+        <ul>
+          {% for recomendacion in diagnostico.recommendations %}
+          <li>{{ recomendacion }}</li>
+          {% endfor %}
+        </ul>
+
+        <h3 class="h6 mt-3">Signos de alarma</h3>
+        <ul>
+          {% for alarma in diagnostico.alarms %}
+          <li>{{ alarma }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="panel-clinico" aria-labelledby="titulo-conclusion">
+        <h2 id="titulo-conclusion">Conclusión médica</h2>
+        <p>{{ conclusion }}</p>
+        <p class="aviso-legal mb-0">
+          Este resultado es una ayuda diagnóstica generada por inteligencia
+          artificial y no reemplaza la evaluación de un profesional de la salud.
+        </p>
+      </section>
+
+    </div>
+
+    <div class="col-12 col-xl-4">
+
+      <section class="panel-clinico mb-3" aria-labelledby="titulo-resultado">
+        <h2 id="titulo-resultado">Resultado</h2>
+        <p class="kpi-valor mb-1">
+          {{ "%.2f"|format(analisis.probabilidad) }}<span class="fs-5"> %</span>
+        </p>
+        <p class="panel-nota mb-3">
+          {{ analisis.condicion }} · confianza {{ diagnostico.confidence }} ·
+          {{ diagnostico.risk_label }}
+        </p>
+        <progress
+          class="progress-clinico {{ 'positivo' if analisis.positivo else 'negativo' }}"
+          value="{{ '%.2f'|format(analisis.probabilidad) }}"
+          max="100"
+          aria-label="Probabilidad del resultado: {{ '%.2f'|format(analisis.probabilidad) }} %"
+        >
+          {{ "%.2f"|format(analisis.probabilidad) }} %
+        </progress>
+      </section>
+
+      <section class="panel-clinico mb-3" aria-labelledby="titulo-paciente">
+        <h2 id="titulo-paciente">Datos del paciente</h2>
+        <dl class="ficha-datos">
+          <dt>Nombre</dt>
+          <dd>{{ analisis.nombre }}</dd>
+          <dt>Documento</dt>
+          <dd>{{ analisis.cedula }}</dd>
+          <dt>Edad</dt>
+          <dd>{{ analisis.edad }} años</dd>
+          <dt>Género</dt>
+          <dd>{{ analisis.sexo }}</dd>
+          <dt>Correo</dt>
+          <dd>{{ analisis.correo or "No registrado" }}</dd>
+          <dt>Correo del médico</dt>
+          <dd>{{ analisis.correo_medico or "No registrado" }}</dd>
+          <dt>Teléfono</dt>
+          <dd>{{ analisis.telefono or "No registrado" }}</dd>
+          <dt>Médico</dt>
+          <dd>{{ analisis.medico or "No registrado" }}</dd>
+          <dt>Observaciones</dt>
+          <dd>{{ analisis.observaciones or "Sin observaciones" }}</dd>
+          <dt>Responsable</dt>
+          <dd>{{ analisis.usuario }}</dd>
+          <dt>Último envío</dt>
+          <dd>{{ analisis.enviado_en or "Sin envíos" }}</dd>
+        </dl>
+      </section>
+
+      <section class="panel-clinico" aria-labelledby="titulo-acciones">
+        <h2 id="titulo-acciones">Acciones</h2>
+        <div class="d-grid gap-2">
+
+          <a
+            class="btn btn-success"
+            href="{{ url_for('web.descargar_informe', analysis_id=analisis.id) }}"
+          >
+            Descargar informe PDF
+          </a>
+
+          {% if analisis.correo %}
+          <form
+            method="post"
+            action="{{ url_for('web.enviar_informe_clinico', analysis_id=analisis.id) }}"
+            data-ocupado="Enviando…"
+          >
+            <input
+              type="hidden"
+              name="csrf_token"
+              value="{{ csrf_token() }}"
+            />
+            <button class="btn btn-outline-secondary w-100" type="submit">
+              Enviar al paciente{% if analisis.correo_medico %} y al médico{% endif %}
+            </button>
+          </form>
+          {% else %}
+          <p class="panel-nota mb-0">
+            El paciente no tiene correo registrado: no se puede enviar el
+            informe.
+          </p>
+          {% endif %}
+
+          <form
+            method="post"
+            action="{{ url_for('web.borrar_historial', analysis_id=analisis.id) }}"
+            data-confirmar="¿Eliminar este análisis del historial clínico?"
+          >
+            <input
+              type="hidden"
+              name="csrf_token"
+              value="{{ csrf_token() }}"
+            />
+            <button class="btn btn-outline-danger w-100" type="submit">
+              Eliminar del historial
+            </button>
+          </form>
+
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='historial.js') }}"></script>
+{% endblock %}

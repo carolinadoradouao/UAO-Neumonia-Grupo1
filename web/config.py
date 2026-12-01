@@ -28,6 +28,16 @@ MODEL_RELATIVE_PATH = Path("model") / "conv_MLP_84.h5"
 DEFAULT_INSTANCE_DIR = REPO_ROOT / "instance"
 DEFAULT_REPORTS_DIR = DEFAULT_INSTANCE_DIR / "reportes"
 DEFAULT_HISTORIAL_PATH = DEFAULT_INSTANCE_DIR / "historial.csv"
+DEFAULT_DATABASE_PATH = DEFAULT_INSTANCE_DIR / "clinica.db"
+DEFAULT_EVIDENCE_DIR = DEFAULT_INSTANCE_DIR / "evidencias"
+
+#: Historial clínico paginado.
+DEFAULT_PAGE_SIZE = 10
+
+#: Cuenta inicial del historial clínico. Cámbiala con ``ADMIN_PASSWORD``.
+DEFAULT_ADMIN_USER = "admin"
+DEFAULT_ADMIN_NAME = "Administrador clínico"
+DEFAULT_ADMIN_PASSWORD = "admin123"
 
 _TRUE_VALUES = frozenset({"1", "true", "yes", "si", "sí", "on"})
 _FALSE_VALUES = frozenset({"0", "false", "no", "off"})
@@ -110,6 +120,14 @@ def load_config(environ=None) -> dict:
         "SECRET_KEY": env.get("SECRET_KEY") or secrets.token_hex(32),
         "REPORTS_DIR": _read_path(env, "REPORTS_DIR", DEFAULT_REPORTS_DIR),
         "HISTORIAL_PATH": _read_path(env, "HISTORIAL_PATH", DEFAULT_HISTORIAL_PATH),
+        "DATABASE_PATH": _read_path(env, "DATABASE_PATH", DEFAULT_DATABASE_PATH),
+        "EVIDENCE_DIR": _read_path(env, "EVIDENCE_DIR", DEFAULT_EVIDENCE_DIR),
+        "PAGE_SIZE": _read_int(env, "PAGE_SIZE", DEFAULT_PAGE_SIZE, 5, 100),
+        "ADMIN_USER": (env.get("ADMIN_USER") or DEFAULT_ADMIN_USER).strip(),
+        "ADMIN_NAME": (env.get("ADMIN_NAME") or DEFAULT_ADMIN_NAME).strip(),
+        "ADMIN_PASSWORD": env.get("ADMIN_PASSWORD") or DEFAULT_ADMIN_PASSWORD,
+        "LOGIN_DISABLED": _read_bool(env, "LOGIN_DISABLED", False),
+        "DEFAULT_OPERATOR": "operador-local",
         "STUDY_TTL_SECONDS": study_ttl,
         "MAX_STUDIES": max_studies,
         "REPORT_RETENTION_DAYS": retention,

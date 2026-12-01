@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Mi cuenta · UAO Neumonía
+{% endblock %}
+
+{% block estilos_extra %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+/>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+{% endblock %}
+
+{% block contenido %}
+
+<div class="admin-page">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-5">
+
+      <div class="panel-clinico mt-4">
+        <p class="ruta">Seguridad</p>
+        <h1 class="h3 mb-2">Cambiar contraseña</h1>
+        <p class="panel-nota mb-4">
+          Cuenta <strong>{{ cuenta.usuario }}</strong> · {{ cuenta.nombre }}.
+          Usa al menos 8 caracteres.
+        </p>
+
+        <form method="post" action="{{ url_for('auth.cambiar_contrasena') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="mb-3">
+            <label class="form-label" for="actual">Contraseña actual</label>
+            <input
+              class="form-control"
+              id="actual"
+              name="actual"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="nueva">Nueva contraseña</label>
+            <input
+              class="form-control"
+              id="nueva"
+              name="nueva"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="repetida">Repetir contraseña</label>
+            <input
+              class="form-control"
+              id="repetida"
+              name="repetida"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            />
+          </div>
+
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="{{ url_for('web.dashboard') }}">
+              Cancelar
+            </a>
+            <button class="btn btn-success ms-auto" type="submit">
+              Guardar contraseña
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
