@@ -89,7 +89,7 @@
           },
         ],
       },
-      options,
+      options: opciones,
     });
   };
 

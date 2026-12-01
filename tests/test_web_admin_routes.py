@@ -38,6 +38,9 @@ def test_dashboard_muestra_indicadores_y_series(
     assert response.status_code == 200
     assert "Dashboard ejecutivo" in html
     assert "Pacientes analizados" in html
+    assert 'id="grafica-dia"' in html
+    assert 'id="grafica-clases"' in html
+    assert 'id="grafica-mes"' in html
     assert 'id="datos-series"' in html
     datos = json.loads(html.split('id="datos-series">', 1)[1].split("</script>", 1)[0])
     assert len(datos["por_dia"]) == 14
@@ -223,6 +226,9 @@ def test_reportes_muestra_indicadores_y_auditoria(client):
     assert "Reportes estadísticos" in html
     assert "Auditoría reciente" in html
     assert "Tasa de neumonía" in html
+    assert 'id="grafica-mes"' in html
+    assert 'id="grafica-dia"' in html
+    assert 'id="datos-series"' in html
 
 
 def test_exportar_csv_devuelve_archivo(client, form_data, upload, fake_prediction):
