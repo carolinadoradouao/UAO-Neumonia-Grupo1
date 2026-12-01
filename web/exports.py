@@ -12,6 +12,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.shapes import GraphicalProperties
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -33,6 +34,11 @@ COLUMNS = (
 )
 
 TEAL = "0F766E"
+RED = "B42318"
+AMBER = "B45309"
+RED_LIGHT = "FDECEA"
+TEAL_LIGHT = "E6F4F1"
+AMBER_LIGHT = "FEF3C7"
 LIGHT = "F0F4F3"
 
 #: Prefijos que una hoja de cálculo puede interpretar como fórmula.
@@ -137,35 +143,52 @@ def exportar_excel(analisis: list[Analysis], datos: dict, destino: Path) -> Path
         celda.fill = PatternFill("solid", fgColor=TEAL)
 
     filas = (
-        ("Pacientes analizados", datos["total"]),
-        ("Casos positivos", datos["positivos"]),
-        ("Casos negativos", datos["negativos"]),
-        ("Porcentaje de neumonía", f"{datos['porcentaje']:.2f} %"),
+        ("Pacientes analizados", datos["total"], TEAL, None),
+        ("Casos positivos (enfermos)", datos["positivos"], RED, RED_LIGHT),
+        ("Casos negativos (sanos)", datos["negativos"], TEAL, TEAL_LIGHT),
+        ("Porcentaje de neumonía", f"{datos['porcentaje']:.2f} %", AMBER, AMBER_LIGHT),
     )
-    for indice, (etiqueta, valor) in enumerate(filas, start=3):
-        resumen.cell(row=indice, column=1, value=etiqueta)
-        resumen.cell(row=indice, column=2, value=valor)
+    for indice, (etiqueta, valor, color, fondo) in enumerate(filas, start=3):
+        etiqueta_celda = resumen.cell(row=indice, column=1, value=etiqueta)
+        valor_celda = resumen.cell(row=indice, column=2, value=valor)
+        etiqueta_celda.font = Font(bold=indice in (4, 5), color=color)
+        valor_celda.font = Font(bold=True, color=color)
+        if fondo:
+            etiqueta_celda.fill = PatternFill("solid", fgColor=fondo)
+            valor_celda.fill = PatternFill("solid", fgColor=fondo)
+
+    resumen["A7"] = (
+        "Rojo: casos positivos (enfermos). Verde: casos negativos (personas sanas)."
+    )
+    resumen["A7"].font = Font(italic=True, size=9, color="52606D")
 
     inicio = 9
-    resumen.cell(row=inicio, column=1, value="Mes")
-    resumen.cell(row=inicio, column=2, value="Análisis")
-    resumen.cell(row=inicio, column=3, value="Positivos")
-    for celda in resumen[inicio][:3]:
+    encabezados = ("Mes", "Positivos", "Negativos", "Total")
+    for columna, texto in enumerate(encabezados, start=1):
+        celda = resumen.cell(row=inicio, column=columna, value=texto)
         celda.font = Font(bold=True, color="FFFFFF")
         celda.fill = PatternFill("solid", fgColor=TEAL)
+    resumen.cell(row=inicio, column=2).fill = PatternFill("solid", fgColor=RED)
+    resumen.cell(row=inicio, column=3).fill = PatternFill("solid", fgColor=TEAL)
 
     for indice, item in enumerate(datos["por_mes"], start=inicio + 1):
+        negativos = item["total"] - item["positivos"]
         resumen.cell(row=indice, column=1, value=item["mes"])
-        resumen.cell(row=indice, column=2, value=item["total"])
-        resumen.cell(row=indice, column=3, value=item["positivos"])
+        positivos_celda = resumen.cell(row=indice, column=2, value=item["positivos"])
+        negativos_celda = resumen.cell(row=indice, column=3, value=negativos)
+        resumen.cell(row=indice, column=4, value=item["total"])
+        positivos_celda.font = Font(bold=True, color=RED)
+        negativos_celda.font = Font(bold=True, color=TEAL)
 
     fin = inicio + len(datos["por_mes"])
     if datos["total"]:
         grafica = BarChart()
         grafica.type = "col"
+        grafica.grouping = "stacked"
+        grafica.overlap = 100
         grafica.style = 10
-        grafica.title = "Análisis por mes"
-        grafica.y_axis.title = "Cantidad"
+        grafica.title = "Casos positivos y negativos por mes"
+        grafica.y_axis.title = "Pacientes"
         grafica.x_axis.title = "Mes"
         datos_grafica = Reference(
             resumen,
@@ -182,6 +205,9 @@ def exportar_excel(analisis: list[Analysis], datos: dict, destino: Path) -> Path
         )
         grafica.add_data(datos_grafica, titles_from_data=True)
         grafica.set_categories(categorias)
+        grafica.series[0].graphicalProperties = GraphicalProperties(solidFill=RED)
+        grafica.series[1].graphicalProperties = GraphicalProperties(solidFill=TEAL)
+        grafica.legend.position = "b"
         grafica.height = 8
         grafica.width = 18
         resumen.add_chart(grafica, "E9")
@@ -189,6 +215,7 @@ def exportar_excel(analisis: list[Analysis], datos: dict, destino: Path) -> Path
     resumen.column_dimensions["A"].width = 28
     resumen.column_dimensions["B"].width = 16
     resumen.column_dimensions["C"].width = 16
+    resumen.column_dimensions["D"].width = 14
 
     libro.save(destino)
     return destino

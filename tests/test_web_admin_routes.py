@@ -41,10 +41,19 @@ def test_dashboard_muestra_indicadores_y_series(
     assert 'id="grafica-dia"' in html
     assert 'id="grafica-clases"' in html
     assert 'id="grafica-mes"' in html
+    assert 'id="grafica-edad"' in html
+    assert 'id="grafica-sexo"' in html
     assert 'id="datos-series"' in html
+    assert "Casos positivos: personas enfermas" in html
+    assert "Casos negativos: personas sanas" in html
+    assert "kpi-verde" in html
+    assert "kpi-ambar" in html
     datos = json.loads(html.split('id="datos-series">', 1)[1].split("</script>", 1)[0])
     assert len(datos["por_dia"]) == 14
     assert len(datos["por_mes"]) == 12
+    assert datos["por_edad"][0]["grupo"] == "0-17 años"
+    assert datos["por_sexo"][0]["sexo"] == "Femenino"
+    assert len(datos["confianza_positivos"]) == 4
 
 
 def test_dashboard_vacio_responde_200(client):
@@ -226,9 +235,38 @@ def test_reportes_muestra_indicadores_y_auditoria(client):
     assert "Reportes estadísticos" in html
     assert "Auditoría reciente" in html
     assert "Tasa de neumonía" in html
+    assert "Aún no hay datos para graficar" in html
+    assert 'id="datos-series"' in html
+    assert "Casos positivos: personas enfermas" in html
+    assert "Casos negativos: personas sanas" in html
+    assert "valor-positivo" in html
+    assert "valor-negativo" in html
+    assert "kpi-verde" in html
+
+
+def test_reportes_muestra_graficas_con_datos(
+    client, form_data, upload, fake_prediction
+):
+    # Arrange
+    _crear_estudio(client, form_data, upload)
+
+    # Act
+    response = client.get("/reportes")
+
+    # Assert
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
     assert 'id="grafica-mes"' in html
     assert 'id="grafica-dia"' in html
-    assert 'id="datos-series"' in html
+    assert 'id="grafica-clases"' in html
+    assert 'id="grafica-confianza"' in html
+    assert "Barras apiladas" in html
+    assert "valor-positivo" in html
+    assert "valor-negativo" in html
+    datos = json.loads(html.split('id="datos-series">', 1)[1].split("</script>", 1)[0])
+    assert datos["total"] == 1
+    assert len(datos["por_mes"]) == 12
+    assert len(datos["confianza_positivos"]) == 4
 
 
 def test_exportar_csv_devuelve_archivo(client, form_data, upload, fake_prediction):

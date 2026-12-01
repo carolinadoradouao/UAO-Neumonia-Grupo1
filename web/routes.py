@@ -132,9 +132,15 @@ def dashboard():
     """Tablero ejecutivo con indicadores y series temporales."""
     datos = clinical.statistics()
     series = {
+        "total": datos["total"],
+        "positivos": datos["positivos"],
+        "negativos": datos["negativos"],
         "por_dia": datos["por_dia"],
         "por_mes": datos["por_mes"],
         "por_clase": datos["por_clase"],
+        "por_sexo": datos["por_sexo"],
+        "por_edad": datos["por_edad"],
+        "confianza_positivos": datos["confianza_positivos"],
     }
     return render_template(
         "dashboard.html",
@@ -321,7 +327,15 @@ def reportes():
     return render_template(
         "reportes.html",
         datos=datos,
-        series={"por_dia": datos["por_dia"], "por_mes": datos["por_mes"]},
+        series={
+            "total": datos["total"],
+            "positivos": datos["positivos"],
+            "negativos": datos["negativos"],
+            "por_dia": datos["por_dia"],
+            "por_mes": datos["por_mes"],
+            "por_clase": datos["por_clase"],
+            "confianza_positivos": datos["confianza_positivos"],
+        },
         eventos=audit.listar(limite=8),
     )
 

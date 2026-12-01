@@ -17,3 +17,14 @@ def test_dashboard_js_entrega_las_opciones_a_chart():
 
     assert "const opciones =" in codigo
     assert "options: opciones" in codigo
+
+
+def test_dashboard_js_distingue_positivos_y_negativos_por_color():
+    """Las series deben nombrarse y colorearse de forma inequívoca."""
+    codigo = (STATIC_DIR / "dashboard.js").read_text(encoding="utf-8")
+
+    assert "Positivos (enfermos)" in codigo
+    assert "Negativos (sanos)" in codigo
+    assert "#b42318" in codigo
+    assert "#0f766e" in codigo
+    assert "stacked: true" in codigo

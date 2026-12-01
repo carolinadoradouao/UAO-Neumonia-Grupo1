@@ -5,6 +5,7 @@ Carpeta de documentación del proyecto. Convenciones sugeridas:
 | Carpeta | Contenido |
 |---------|-----------|
 | `adr/` | *Architecture Decision Records*: decisiones grandes con contexto y consecuencias. |
+| `architecture/` | Mapas y estándares transversales, como las gráficas clínicas. |
 | `spikes/` | Investigaciones técnicas acotadas (pregunta, timebox, hallazgo). |
 | `research/` | Notas de investigación y comparativas. |
 

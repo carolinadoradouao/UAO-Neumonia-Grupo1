@@ -207,8 +207,13 @@ def test_exportar_excel_incluye_pacientes_resumen_y_grafica(app, make_study, tmp
     assert libro["Pacientes"]["A1"].value == "Fecha"
     assert libro["Pacientes"]["C2"].value == "Ana Pérez"
     assert libro["Resumen"]["A1"].value == "Reporte estadístico de neumonía"
+    assert libro["Resumen"]["B4"].value == 1
     assert libro["Resumen"]["B5"].value == 0
     assert libro["Resumen"]["B6"].value == "100.00 %"
+    assert libro["Resumen"]["B9"].value == "Positivos"
+    assert libro["Resumen"]["C9"].value == "Negativos"
+    assert libro["Resumen"]["D9"].value == "Total"
+    assert len(libro["Resumen"]._charts) == 1
 
 
 def test_build_message_incluye_copia_al_medico(app, make_study, tmp_path):

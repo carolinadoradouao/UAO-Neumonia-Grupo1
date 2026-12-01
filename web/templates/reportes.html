@@ -58,15 +58,15 @@ Reportes · UAO Neumonía
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
-      <article class="kpi-card">
+      <article class="kpi-card kpi-verde">
         <p class="kpi-etiqueta">Negativos</p>
         <p class="kpi-valor">{{ datos.negativos }}</p>
-        <p class="kpi-nota">Radiografías sin hallazgos.</p>
+        <p class="kpi-nota">Radiografías sin hallazgos (personas sanas).</p>
       </article>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
-      <article class="kpi-card kpi-teal">
+      <article class="kpi-card kpi-ambar">
         <p class="kpi-etiqueta">Tasa de neumonía</p>
         <p class="kpi-valor">
           {{ "%.2f"|format(datos.porcentaje) }}<span class="fs-5"> %</span>
@@ -77,24 +77,117 @@ Reportes · UAO Neumonía
 
   </section>
 
-  <section class="row g-3 mt-1">
-    <div class="col-12 col-xl-6">
+  <p class="leyenda-colores">
+    <span>
+      <span class="punto-color punto-positivo" aria-hidden="true"></span>
+      Casos positivos: personas enfermas
+    </span>
+    <span>
+      <span class="punto-color punto-negativo" aria-hidden="true"></span>
+      Casos negativos: personas sanas
+    </span>
+  </p>
+
+  {% if datos.total %}
+  <section class="row g-3 mt-1" aria-label="Gráficas del reporte">
+    <div class="col-12 col-xl-7">
       <div class="panel-clinico">
-        <h2>Tendencia mensual</h2>
-        <div class="grafica">
-          <canvas id="grafica-mes" aria-label="Tendencia mensual" role="img"></canvas>
+        <div class="panel-titulo">
+          <h2>Tendencia mensual</h2>
+          <span class="panel-etiqueta">12 meses</span>
         </div>
+        <div class="grafica">
+          <canvas
+            id="grafica-mes"
+            aria-label="Tendencia mensual: casos positivos y negativos, con tasa de positividad"
+            role="img"
+          ></canvas>
+        </div>
+        <p class="panel-nota">
+          Barras apiladas: rojo = positivos (enfermos), verde = negativos
+          (personas sanas). La línea punteada es la tasa de positividad.
+        </p>
       </div>
     </div>
-    <div class="col-12 col-xl-6">
+    <div class="col-12 col-xl-5">
       <div class="panel-clinico">
-        <h2>Actividad diaria · últimos 14 días</h2>
-        <div class="grafica">
-          <canvas id="grafica-dia" aria-label="Actividad diaria" role="img"></canvas>
+        <div class="panel-titulo">
+          <h2>Composición de los resultados</h2>
+          <span class="panel-etiqueta">{{ datos.total }} estudios</span>
         </div>
+        <div class="grafica">
+          <canvas
+            id="grafica-clases"
+            aria-label="Distribución por clase: sanos, neumonía bacteriana y viral"
+            role="img"
+          ></canvas>
+        </div>
+        <p class="panel-nota">
+          Verde: sin neumonía. Rojo: bacteriana. Ámbar: viral. El centro
+          muestra el total de estudios.
+        </p>
+      </div>
+    </div>
+    <div class="col-12 col-xl-7">
+      <div class="panel-clinico">
+        <div class="panel-titulo">
+          <h2>Actividad diaria · últimos 14 días</h2>
+          <span class="panel-etiqueta">14 días</span>
+        </div>
+        <div class="grafica">
+          <canvas
+            id="grafica-dia"
+            aria-label="Actividad diaria: casos positivos y negativos, con tasa de positividad"
+            role="img"
+          ></canvas>
+        </div>
+        <p class="panel-nota">
+          Permite detectar picos de actividad y días con mayor proporción de
+          casos positivos.
+        </p>
+      </div>
+    </div>
+    <div class="col-12 col-xl-5">
+      <div class="panel-clinico">
+        <div class="panel-titulo">
+          <h2>Confianza del modelo en positivos</h2>
+          <span class="panel-etiqueta">{{ datos.positivos }} casos</span>
+        </div>
+        {% if datos.positivos %}
+        <div class="grafica">
+          <canvas
+            id="grafica-confianza"
+            aria-label="Casos positivos agrupados por confianza del modelo"
+            role="img"
+          ></canvas>
+        </div>
+        <p class="panel-nota">
+          Probabilidad asignada a la clase detectada, no probabilidad clínica
+          de enfermedad.
+        </p>
+        {% else %}
+        <div class="grafica-vacia">
+          <strong>Sin casos positivos</strong>
+          <p class="mb-0">
+            El reporte se actualizará cuando el modelo detecte neumonía.
+          </p>
+        </div>
+        <canvas id="grafica-confianza" hidden aria-hidden="true"></canvas>
+        {% endif %}
       </div>
     </div>
   </section>
+  {% else %}
+  <section class="mt-3">
+    <div class="vacio-clinico">
+      <strong>Aún no hay datos para graficar</strong>
+      <p class="mb-0">
+        Los análisis guardados aparecerán aquí y podrás exportarlos en PDF,
+        Excel o CSV.
+      </p>
+    </div>
+  </section>
+  {% endif %}
 
   <section class="row g-3 mt-1">
 
@@ -119,8 +212,8 @@ Reportes · UAO Neumonía
               <tr>
                 <td>{{ item.mes }}</td>
                 <td class="text-end">{{ item.total }}</td>
-                <td class="text-end">{{ item.positivos }}</td>
-                <td class="text-end">{{ negativos }}</td>
+                <td class="text-end valor-positivo">{{ item.positivos }}</td>
+                <td class="text-end valor-negativo">{{ negativos }}</td>
                 <td class="text-end">{{ "%.1f"|format(tasa) }} %</td>
               </tr>
               {% endfor %}

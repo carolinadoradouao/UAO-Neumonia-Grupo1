@@ -97,6 +97,8 @@ En OpenCode la preferencia se aplica automáticamente mediante la regla
 - `.opencode/skills/frontend-design/` — guía de dirección visual para la interfaz web.
 - `.opencode/skills/professional-medical-reports/` — estándar de informes clínicos.
 - `.opencode/skills/medical-report-generator/` — procedimiento del informe individual.
+- `.opencode/skills/professional-medical-charts/` — estándar de gráficas clínicas
+  (positivos/negativos, confianza, perfil demográfico y paridad con el PDF).
 - `instance/` — base clínica, evidencias y PDF (NO versionar; datos personales).
 - `model/` — pesos entrenados (no versionados).
 - `CONSTITUTION.md` — fuente única de verdad.
