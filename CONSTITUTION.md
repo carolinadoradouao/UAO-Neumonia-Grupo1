@@ -21,7 +21,7 @@
 | **Autoría** | UAO Neumonía Grupo 1 — roberto_ale.baez@uaovirtual.edu.co |
 | **Licencia** | MIT |
 | **Rama principal** | `main` |
-| **Estado** | Operativo (escritorio + web local) |
+| **Estado** | Operativo (interfaz web local) |
 
 ## 1. Propósito y no-propósito
 
@@ -29,7 +29,7 @@
 
 Clasificar radiografías de tórax en formato DICOM en tres categorías (neumonía bacteriana,
 neumonía viral o sin neumonía) y explicar la decisión del modelo con mapas de calor Grad-CAM
-a través de una interfaz de escritorio (Tkinter) o de una interfaz local en el navegador.
+a través de una interfaz local en el navegador.
 
 ### No-propósito
 
@@ -43,10 +43,10 @@ redistribuye modelos ni datos clínicos reales dentro del repositorio.
 - Lectura y preprocesamiento de imágenes DICOM.
 - Inferencia con la CNN preentrenada (`conv_MLP_84.h5`).
 - Generación de mapas Grad-CAM para explicar la predicción.
-- Interfaz gráfica (Tkinter) para cargar imágenes, predecir, guardar CSV y exportar PDF.
 - Interfaz web local (Flask) para cargar imágenes, predecir desde el navegador, generar el
-  informe PDF, enviarlo por correo (SMTP) y guardarlo en un historial CSV local, en
-  coexistencia con la de escritorio.
+  informe PDF, enviarlo por correo (SMTP) y guardarlo en un historial CSV local.
+- Detección de regiones del Grad-CAM y marcado con círculos rojos sobre la radiografía.
+- Páginas informativas de preguntas frecuentes y desarrolladores.
 - Almacenamiento local de artefactos en `instance/` (PDF e historial), fuera de Git.
 
 ### Fuera del alcance (por ahora)
@@ -64,7 +64,7 @@ redistribuye modelos ni datos clínicos reales dentro del repositorio.
 | **Lenguaje** | Python 3.13+ |
 | **Gestor de paquetes y entorno** | [`uv`](https://docs.astral.sh/uv/) |
 | **Modo de proyecto** | Aplicación (módulos planos en `src/`, sin paquete publicable) |
-| **Interfaz** | Tkinter (escritorio) y Flask + Jinja2 (navegador, local) |
+| **Interfaz** | Flask + Jinja2 (navegador, local) |
 | **Informes** | ReportLab (PDF) |
 | **Correo** | SMTP vía `smtplib` (biblioteca estándar) |
 | **Persistencia web** | CSV local en `instance/` (no versionado) |
@@ -84,17 +84,15 @@ redistribuye modelos ni datos clínicos reales dentro del repositorio.
 
 ```text
 UAO-Neumonia-Grupo1/
-├── detector_neumonia.py     # punto de entrada (Tkinter)
 ├── web_server.py            # punto de entrada (navegador)
-├── src/                     # módulos de la aplicación (namespace package `src.*`)
+├── src/                     # dominio de la aplicación (namespace package `src.*`)
 │   ├── load_model.py
 │   ├── read_img.py
 │   ├── preprocess_img.py
 │   ├── grad_cam.py
 │   ├── overlay.py
 │   ├── regions.py           # regiones del Grad-CAM (detección y círculos)
-│   ├── integrator.py
-│   └── ui.py
+│   └── integrator.py
 ├── web/                     # capa de entrega HTTP (blueprints, plantillas, estáticos)
 │   ├── __init__.py          # create_app() (application factory) y manejo de errores
 │   ├── config.py            # configuración por entorno y rutas de artefactos
@@ -143,7 +141,6 @@ UAO-Neumonia-Grupo1/
 | `overlay.compose_gradcam(base, heatmap)` | imagen + heatmap 2D | imagen RGB uint8 `(512, 512, 3)` |
 | `integrator.load_image(path)` | Ruta de archivo | `(np.ndarray, PIL.Image)` |
 | `integrator.predict(array)` | `np.ndarray` | `(etiqueta, probabilidad, heatmap 2D)` |
-| `ui.App` | — | compone el heatmap sobre la imagen y lo muestra |
 | `web.create_app()` | configuración | aplicación Flask lista para servir |
 | `web.forms.StudyForm.from_request(request)` | formulario HTTP | datos validados del paciente |
 | `web.store.StudyStore.save(study)` | estudio | token opaco de acceso |
@@ -152,9 +149,8 @@ UAO-Neumonia-Grupo1/
 | `web.email_service.send_report_email(config, to, study, pdf)` | configuración SMTP + estudio + PDF | envío o excepción tipada |
 | `web.history.guardar_estudio(study, path)` | estudio + ruta | historial CSV actualizado |
 
-> `detector_neumonia.py` es un punto de entrada fino que delega en `src.ui.main`.
-> `web_server.py` hace lo propio con `web.create_app`; ninguna de las dos vistas contiene
-> lógica de dominio.
+> `web_server.py` es el único punto de entrada: crea la aplicación con
+> `web.create_app`; la vista no contiene lógica de dominio.
 
 ## 5. Convenciones de código
 
@@ -170,7 +166,8 @@ UAO-Neumonia-Grupo1/
 - **Idioma:** UI, comentarios y commits en español; identificadores de código en inglés.
 - **Reglas propias:**
   - `src/` es de solo lectura para tareas de estandarización: se documenta, no se reorganiza.
-  - El punto de entrada es `detector_neumonia.py`; la lógica reutilizable vive en `src/`.
+  - El punto de entrada es `web_server.py`; la lógica reutilizable vive en `src/` y la
+    entrega HTTP en `web/`.
   - La web escapa toda entrada del usuario (Jinja2 y `html.escape` en ReportLab) y valida
     con `StudyForm` antes de tocar el dominio.
   - Todo formulario `POST` exige token CSRF; las respuestas no se cachean (`no-store`).
@@ -250,19 +247,18 @@ git push
 | 2026-11-29 | Detectar regiones del Grad-CAM y encerrarlas en círculos rojos sobre la radiografía | El mapa de calor continuo no explica con precisión dónde miró el modelo |
 | 2026-11-29 | Centralizar la lectura clínica en `web/diagnostico.py` (web, PDF y correo) | Evitar textos divergentes entre canales y hacer el riesgo dependiente de la clase |
 | 2026-11-29 | Añadir páginas estáticas de preguntas frecuentes y desarrolladores | Información solicitada sin ampliar el estado ni las dependencias |
+| 2026-11-30 | Retirar la interfaz de escritorio (Tkinter), `detector_neumonia.py` y sus pruebas; la web queda como única vista | Elimina dependencia de display, evita duplicar vistas y simplifica la CI |
 
 ## 10. Notas y tareas pendientes
 
 - [ ] Migrar `src/` a un paquete `src/uao_neumonia_grupo1/` cuando se permita modificar su contenido.
 - [ ] Subir `line-length` de Ruff a 100 y reformatear todo el proyecto.
 - [ ] Incorporar el modelo `conv_MLP_84.h5` fuera de Git y documentar su descarga.
-- [ ] Añadir pruebas de integración de la interfaz gráfica en CI (requiere entorno con display).
 - [ ] Configurar la protección de la rama `main` en GitHub.
 - [ ] Definir el roadmap de nuevas funcionalidades.
-- [ ] Unificar `src/overlay.py` con `ui.App._display_heatmap` (exige modificar `ui.py` y su
-      test de imports: requiere autorización explícita).
 - [x] Añadir PDF e historial a la interfaz web (fase 3 del plan de migración).
 - [x] Retirar las dependencias sin uso `pyautogui`, `tkcap` e `img2pdf`.
+- [x] Retirar la interfaz de escritorio (Tkinter), sus pruebas y `detector_neumonia.py`.
 - [ ] Probar el envío SMTP contra un proveedor real (Gmail/Outlook) en un entorno de
       aceptación y documentar el resultado.
 - [ ] Añadir una prueba de concurrencia del `StudyStore` y del lock de inferencia.

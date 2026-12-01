@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "UAO Neumonía · Arquitectura de runtime",
-    "subtitle": "Escritorio Tkinter + interfaz web local Flask sobre el mismo dominio de inferencia",
+    "subtitle": "Interfaz web local Flask sobre el dominio de inferencia compartido",
     "locale": "es",
     "output": "docs/arquitectura.html",
     "quality_profile": "showcase"
@@ -17,13 +17,6 @@
       "type": "external",
       "label": "Navegador",
       "sublabel": "Formulario del paciente",
-      "icon": "frontend"
-    },
-    {
-      "id": "tkinter",
-      "type": "frontend",
-      "label": "Tkinter",
-      "sublabel": "detector_neumonia.py",
       "icon": "frontend"
     },
     {
@@ -197,12 +190,6 @@
       "from": "historial",
       "to": "instance",
       "label": "append CSV"
-    },
-    {
-      "id": "tkinter-integrator",
-      "from": "tkinter",
-      "to": "integrator",
-      "label": "load_image / predict"
     }
   ],
   "cards": [
@@ -221,7 +208,7 @@
       "items": [
         "web.service serializa la inferencia con un lock",
         "src.integrator es el único punto que ordena lectura, preproceso, modelo y Grad-CAM",
-        "El escritorio Tkinter usa el mismo dominio"
+        "La web es la única vista; el dominio permanece en src/"
       ]
     },
     {

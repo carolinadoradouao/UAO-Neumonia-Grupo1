@@ -26,11 +26,6 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
 
-      - name: Instalar dependencias de sistema (Tk / display)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-tk xvfb
-
       - name: Sincronizar entorno
         run: uv sync --all-groups
 
@@ -38,4 +33,4 @@ jobs:
         run: uv run pre-commit run --all-files --show-diff-on-failure
 
       - name: Pruebas
-        run: xvfb-run -a uv run pytest
+        run: uv run pytest

@@ -2,7 +2,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from src import ui
 from src.overlay import HEATMAP_WEIGHT, OUTPUT_SIZE, compose_gradcam
 
 
@@ -105,34 +104,6 @@ def test_compose_resizes_small_heatmap():
 
     # Assert
     assert result.shape == (512, 512, 3)
-
-
-def test_compose_matches_desktop_composition_for_grayscale():
-    # Arrange
-    base = _grayscale_base()
-    heat = _heatmap()
-
-    # Act
-    expected = ui.App._display_heatmap(None, base, heat)
-    result = compose_gradcam(base, heat)
-
-    # Assert
-    assert np.array_equal(result, expected)
-
-
-def test_compose_matches_desktop_composition_for_rgb():
-    # Arrange
-    base = np.zeros((120, 90, 3), dtype=np.uint8)
-    base[..., 0] = 180
-    base[..., 1] = 40
-    heat = _heatmap()
-
-    # Act
-    expected = ui.App._display_heatmap(None, base, heat)
-    result = compose_gradcam(base, heat)
-
-    # Assert
-    assert np.array_equal(result, expected)
 
 
 def test_compose_highlights_heat_with_red_channel():

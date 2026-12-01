@@ -3,8 +3,8 @@
 El mapa de calor es continuo; la interfaz necesita regiones concretas para
 explicar dónde se fijó el modelo y para encerrarlas en un círculo. Este módulo
 hace esa conversión con operaciones geométricas: umbral, agrupación de píxeles
-conectados y filtrado por área. No conoce Flask ni Tkinter, así que ambas vistas
-pueden compartirlo.
+conectados y filtrado por área. No conoce Flask ni la capa HTTP, así que la web
+puede reutilizarlo.
 """
 
 from __future__ import annotations

@@ -6,7 +6,7 @@
 ## Proyecto
 
 Detección rápida de neumonía con Deep Learning y Grad-CAM sobre radiografías de tórax en
-formato DICOM, con interfaz de escritorio en Tkinter.
+formato DICOM, con interfaz web local en Flask.
 
 > La verdad técnica central —propósito, stack, estructura, convenciones, decisiones y
 > flujo de trabajo— vive en [`CONSTITUTION.md`](./CONSTITUTION.md). **Léela antes de
@@ -53,7 +53,6 @@ make check     # lint + formato + pruebas
 make lint      # Ruff (lint)
 make format    # Ruff (formato)
 make test      # pytest
-make run       # abre la interfaz gráfica
 make web       # abre la interfaz web local (127.0.0.1:5000)
 ```
 
@@ -83,8 +82,7 @@ En OpenCode la preferencia se aplica automáticamente mediante la regla
 
 ## Estructura y convenciones
 
-- `detector_neumonia.py` — punto de entrada de la aplicación (Tkinter).
-- `web_server.py` — punto de entrada de la interfaz web (Flask).
+- `web_server.py` — único punto de entrada de la aplicación (Flask).
 - `src/` — módulos reutilizables, importados como `src.<modulo>` (namespace package).
   - `src/regions.py` — detecta las regiones del Grad-CAM y las encierra en círculos rojos.
 - `web/` — capa HTTP: formularios, rutas, servicio, PDF, correo, historial y CSRF.

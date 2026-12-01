@@ -28,7 +28,7 @@
 # --- Área técnica ---
 - name: ui
   color: f9d0c4
-  description: "Interfaz de usuario (Tkinter)"
+  description: "Interfaz de usuario (web)"
 - name: data
   color: fbca04
   description: "Datos, DICOM y procesamiento de imágenes"

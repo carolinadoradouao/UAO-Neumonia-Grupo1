@@ -2,7 +2,7 @@
 
 Este módulo es el único punto que conoce el orden de ejecución de los
 módulos de lectura, preprocesamiento, carga del modelo y Grad-CAM. La
-interfaz gráfica consume únicamente las funciones públicas ``load_image`` y
+interfaz web consume únicamente las funciones públicas ``load_image`` y
 ``predict``.
 
 Contrato de los módulos integrados:
@@ -31,7 +31,7 @@ def load_image(path):
 
     Returns:
         Una tupla ``(array, imagen)`` con el arreglo NumPy de la imagen y una
-        imagen PIL lista para visualizarse en la interfaz gráfica.
+        imagen PIL lista para visualizarse en la interfaz web.
     """
     array = read_img.load_image(path)
     return array, Image.fromarray(array)

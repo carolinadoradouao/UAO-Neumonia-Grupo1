@@ -3,7 +3,7 @@
 # =============================================================================
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev pre-commit-install pre-commit lint format format-check test check run web clean
+.PHONY: help install dev pre-commit-install pre-commit lint format format-check test check web clean
 
 help: ## Muestra esta ayuda
 	@echo "Uso: make <objetivo>"
@@ -18,7 +18,6 @@ help: ## Muestra esta ayuda
 	@echo "  format-check       Verifica el formato sin modificarlo"
 	@echo "  test               Ejecuta las pruebas"
 	@echo "  check              Verificación completa (lint + formato + pruebas)"
-	@echo "  run                Abre la interfaz gráfica"
 	@echo "  web                Abre la interfaz web local (127.0.0.1:5000)"
 	@echo "  clean              Limpia cachés y artefactos"
 
@@ -46,9 +45,6 @@ test: ## Ejecuta las pruebas
 	uv run pytest
 
 check: lint format-check test ## Verificación completa (lint + formato + pruebas)
-
-run: ## Abre la interfaz gráfica
-	uv run python detector_neumonia.py
 
 web: ## Abre la interfaz web local (127.0.0.1:5000)
 	uv run python web_server.py
