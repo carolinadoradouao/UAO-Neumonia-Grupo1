@@ -1,81 +1,380 @@
 {% extends "base.html" %}
 
 {% block titulo %}
-Historial · UAO Neumonía
+Historial clínico · UAO Neumonía
+{% endblock %}
+
+{% block estilos_extra %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+/>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
 {% endblock %}
 
 {% block contenido %}
 
-<article class="pagina pagina-ancha">
+{% macro url_pagina(numero) -%}
+{{ url_for(
+  'web.historial',
+  q=filtros.q,
+  cedula=filtros.cedula,
+  desde=filtros.desde,
+  hasta=filtros.hasta,
+  resultado=filtros.resultado,
+  orden=filtros.orden,
+  page=numero
+) }}
+{%- endmacro %}
 
-    <header class="portada">
-        <p class="ruta">Registro local</p>
-        <h1>Historial de estudios</h1>
-        <p class="entrada">
-            Estudios guardados en este equipo. Los datos no salen del equipo y
-            puedes eliminarlos en cualquier momento.
-        </p>
-    </header>
+<div class="admin-page">
 
-    {% if registros %}
-    <div class="tabla-contenedor">
-        <table class="tabla-historial">
-            <thead>
-                <tr>
-                    <th>Fecha</th>
-                    <th>Documento</th>
-                    <th>Nombre</th>
-                    <th>Edad</th>
-                    <th>Sexo</th>
-                    <th>Teléfono</th>
-                    <th>Médico</th>
-                    <th>Diagnóstico</th>
-                    <th>Probabilidad</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for registro in registros %}
-                <tr>
-                    <td>{{ registro.fecha }}</td>
-                    <td>{{ registro.cedula }}</td>
-                    <td>{{ registro.nombre }}</td>
-                    <td>{{ registro.edad }}</td>
-                    <td>{{ registro.sexo }}</td>
-                    <td>{{ registro.telefono or "—" }}</td>
-                    <td>{{ registro.medico or "—" }}</td>
-                    <td>{{ registro.diagnostico }}</td>
-                    <td>{{ registro.probabilidad }} %</td>
-                    <td>
-                        <form
-                            method="post"
-                            action="{{ url_for('web.borrar_historial', indice=loop.index0) }}"
-                        >
-                            <input
-                                type="hidden"
-                                name="csrf_token"
-                                value="{{ csrf_token() }}"
-                            />
-                            <button class="boton boton-fantasma" type="submit">
-                                Borrar
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  <header class="admin-encabezado">
+    <div>
+      <p class="ruta">Historial clínico</p>
+      <h1>Pacientes analizados</h1>
+      <p>
+        {{ total }} estudio{{ "" if total == 1 else "s" }} en la base local.
+        Busca por nombre, documento o fecha, y abre la ficha para descargar el
+        informe.
+      </p>
     </div>
+    <div class="admin-acciones">
+      <a class="btn btn-outline-secondary" href="{{ url_for('web.dashboard') }}">
+        Dashboard
+      </a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('web.reportes') }}">
+        Reportes
+      </a>
+      <a class="btn btn-success" href="{{ url_for('web.index') }}">
+        Nuevo estudio
+      </a>
+    </div>
+  </header>
+
+  <form
+    class="filtros"
+    id="formulario-filtros"
+    method="get"
+    action="{{ url_for('web.historial') }}"
+    role="search"
+  >
+    <div class="row g-3">
+
+      <div class="col-12 col-lg-4">
+        <label class="form-label" for="q">Nombre del paciente</label>
+        <input
+          class="form-control"
+          id="q"
+          name="q"
+          type="search"
+          value="{{ filtros.q }}"
+          placeholder="Ej. Ana Pérez"
+          data-busqueda-tiempo-real
+        />
+      </div>
+
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="cedula">Documento</label>
+        <input
+          class="form-control"
+          id="cedula"
+          name="cedula"
+          type="search"
+          inputmode="numeric"
+          value="{{ filtros.cedula }}"
+          placeholder="1023…"
+          data-busqueda-tiempo-real
+        />
+      </div>
+
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="desde">Desde</label>
+        <input
+          class="form-control"
+          id="desde"
+          name="desde"
+          type="date"
+          value="{{ filtros.desde }}"
+        />
+      </div>
+
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="hasta">Hasta</label>
+        <input
+          class="form-control"
+          id="hasta"
+          name="hasta"
+          type="date"
+          value="{{ filtros.hasta }}"
+        />
+      </div>
+
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="resultado">Resultado</label>
+        <select class="form-select" id="resultado" name="resultado">
+          <option value="todos" {{ 'selected' if filtros.resultado == 'todos' }}>
+            Todos
+          </option>
+          <option value="positivos" {{ 'selected' if filtros.resultado == 'positivos' }}>
+            Solo positivos
+          </option>
+          <option value="negativos" {{ 'selected' if filtros.resultado == 'negativos' }}>
+            Solo negativos
+          </option>
+        </select>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <label class="form-label" for="orden">Ordenar por</label>
+        <select class="form-select" id="orden" name="orden">
+          <option value="fecha_desc" {{ 'selected' if filtros.orden == 'fecha_desc' }}>
+            Fecha (más reciente)
+          </option>
+          <option value="fecha_asc" {{ 'selected' if filtros.orden == 'fecha_asc' }}>
+            Fecha (más antigua)
+          </option>
+          <option value="nombre_asc" {{ 'selected' if filtros.orden == 'nombre_asc' }}>
+            Nombre (A–Z)
+          </option>
+          <option value="nombre_desc" {{ 'selected' if filtros.orden == 'nombre_desc' }}>
+            Nombre (Z–A)
+          </option>
+          <option value="probabilidad_desc" {{ 'selected' if filtros.orden == 'probabilidad_desc' }}>
+            Probabilidad (mayor)
+          </option>
+          <option value="probabilidad_asc" {{ 'selected' if filtros.orden == 'probabilidad_asc' }}>
+            Probabilidad (menor)
+          </option>
+        </select>
+      </div>
+
+      <div class="col-12 col-lg-8 d-flex align-items-end gap-2">
+        <button class="btn btn-success" type="submit">Buscar</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('web.historial') }}">
+          Limpiar
+        </a>
+        <a
+          class="btn btn-outline-secondary ms-auto"
+          href="{{ url_for('web.exportar_reporte', formato='csv', **filtros) }}"
+        >
+          Exportar CSV
+        </a>
+      </div>
+
+    </div>
+  </form>
+
+  {% if pagina.items %}
+
+  <div class="tabla-clinica">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Paciente</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Edad</th>
+            <th scope="col">Género</th>
+            <th scope="col">Resultado</th>
+            <th scope="col" class="text-end">Probabilidad</th>
+            <th scope="col" class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in pagina.items %}
+          <tr>
+            <td>
+              <div class="paciente-celda">
+                <span class="avatar-paciente" aria-hidden="true">
+                  {{ item.nombre[:1]|upper }}
+                </span>
+                <span>
+                  <a
+                    class="paciente-nombre"
+                    href="{{ url_for('web.historial_detalle', analysis_id=item.id) }}"
+                  >
+                    {{ item.nombre }}
+                  </a>
+                  <span class="paciente-meta">
+                    Documento {{ item.cedula }} · {{ item.usuario }}
+                  </span>
+                </span>
+              </div>
+            </td>
+            <td class="text-nowrap">{{ item.fecha_texto }}</td>
+            <td>{{ item.edad }}</td>
+            <td>{{ item.sexo }}</td>
+            <td>
+              <span class="badge-resultado {{ 'positivo' if item.positivo else 'negativo' }}">
+                {{ item.condicion }}
+              </span>
+            </td>
+            <td class="text-end probabilidad-mini">
+              {{ "%.2f"|format(item.probabilidad) }} %
+            </td>
+            <td>
+              <div class="acciones-fila">
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  type="button"
+                  data-vista-rapida="{{ item.id }}"
+                >
+                  Vista rápida
+                </button>
+                <a
+                  class="btn btn-sm btn-outline-secondary"
+                  href="{{ url_for('web.historial_detalle', analysis_id=item.id) }}"
+                >
+                  Ficha
+                </a>
+                <form
+                  method="post"
+                  action="{{ url_for('web.borrar_historial', analysis_id=item.id) }}"
+                  data-confirmar="¿Eliminar este análisis del historial clínico?"
+                >
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                  />
+                  <button class="btn btn-sm btn-outline-danger" type="submit">
+                    Borrar
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="paginacion" aria-label="Paginación del historial">
+      <p class="conteo mb-0">
+        Página {{ pagina.page }} de {{ pagina.pages }} ·
+        {{ pagina.total }} registro{{ "" if pagina.total == 1 else "s" }}
+      </p>
+      <div class="d-flex gap-1">
+        {% if pagina.has_previous %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_pagina(pagina.page - 1) }}">
+          Anterior
+        </a>
+        {% endif %}
+        {% if pagina.has_next %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_pagina(pagina.page + 1) }}">
+          Siguiente
+        </a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+
+  {% else %}
+
+  <div class="vacio-clinico">
+    {% if filtros.q or filtros.cedula or filtros.desde or filtros.hasta or filtros.resultado != 'todos' %}
+    <strong>Sin coincidencias</strong>
+    <p class="mb-0">
+      Prueba con otro nombre, documento o rango de fechas.
+    </p>
     {% else %}
-    <section class="panel panel-vacio">
-        <p>Aún no hay estudios guardados.</p>
-        <p class="nota">
-            Analiza una radiografía y usa «Guardar en historial» para que el
-            estudio aparezca aquí.
-        </p>
-    </section>
+    <strong>Aún no hay estudios guardados</strong>
+    <p class="mb-0">
+      Analiza una radiografía: el registro se guarda automáticamente aquí.
+    </p>
     {% endif %}
+  </div>
 
-</article>
+  {% endif %}
 
+</div>
+
+<div
+  class="modal fade modal-clinico"
+  id="modal-resumen"
+  tabindex="-1"
+  aria-labelledby="titulo-modal-resumen"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="titulo-modal-resumen">
+          Vista rápida ·
+          <span data-campo="nombre"></span>
+        </h2>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Cerrar"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+
+          <div class="col-12 col-md-7">
+            <div class="detalle-imagenes">
+              <figure>
+                <img
+                  data-imagen="original"
+                  alt="Radiografía original del paciente"
+                  hidden
+                />
+                <figcaption>Radiografía original</figcaption>
+              </figure>
+              <figure>
+                <img
+                  data-imagen="heatmap"
+                  alt="Mapa de calor Grad-CAM del análisis"
+                  hidden
+                />
+                <figcaption>Mapa de calor Grad-CAM</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-5">
+            <p class="mb-2">
+              <span class="badge-resultado" data-campo="insignia"></span>
+            </p>
+            <dl class="ficha-datos">
+              <dt>Documento</dt>
+              <dd data-campo="documento"></dd>
+              <dt>Edad</dt>
+              <dd data-campo="edad"></dd>
+              <dt>Género</dt>
+              <dd data-campo="sexo"></dd>
+              <dt>Fecha</dt>
+              <dd data-campo="fecha"></dd>
+              <dt>Resultado</dt>
+              <dd data-campo="resultado"></dd>
+              <dt>Probabilidad</dt>
+              <dd data-campo="probabilidad"></dd>
+              <dt>Responsable</dt>
+              <dd data-campo="usuario"></dd>
+            </dl>
+            <p class="panel-nota" data-campo="conclusion"></p>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          Cerrar
+        </button>
+        <a class="btn btn-success" data-enlace="detalle" href="#">
+          Abrir ficha completa
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='historial.js') }}"></script>
 {% endblock %}

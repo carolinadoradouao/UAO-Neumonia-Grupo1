@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 
 from web import create_app
-from web.config import MODEL_RELATIVE_PATH
+from web.config import MODEL_RELATIVE_PATH, load_env_file
 
 REPO_ROOT = Path(__file__).resolve().parent
 
@@ -20,6 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 def main() -> int:
     """Valida el modelo, arranca el servidor y devuelve el código de salida."""
     os.chdir(REPO_ROOT)
+    load_env_file()
 
     if not MODEL_RELATIVE_PATH.is_file():
         print(

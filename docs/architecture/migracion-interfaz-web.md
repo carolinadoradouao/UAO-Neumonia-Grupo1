@@ -542,3 +542,24 @@ Se ejecutó la fase 5 del plan:
 - `make run` desaparece: `make web` es la única forma de abrir la aplicación.
 - `src/` mantiene el dominio sin dependencias de escritorio; la web es la única vista.
 - `README.md`, `CONSTITUTION.md` y `AGENTS.md` reflejan el estado final.
+
+## 17. Evolución posterior: historial clínico y reportes (2026-11-30)
+
+Con la web como única vista, se amplió la capa de entrega para cubrir el flujo clínico
+completo (ver [ADR 0003](../adr/0003-historial-clinico-sqlite.md)):
+
+- **Persistencia:** SQLite en `instance/clinica.db` con las tablas `analisis`,
+  `operadores` y `auditoria`; las imágenes viven en `instance/evidencias/<uuid>/`.
+- **Historial:** búsqueda por nombre, documento y rango de fechas, filtro por
+  positivos/negativos, orden, paginación y ficha individual.
+- **Dashboard:** KPIs, serie diaria de 14 días, serie mensual de 12 meses y
+  distribución por clase con Chart.js.
+- **Reportes:** PDF individual, PDF ejecutivo con gráficas, Excel con resumen y
+  gráfica nativa, y CSV.
+- **Correo:** informe al paciente con copia opcional al médico y adjuntos.
+- **Seguridad:** sesión Flask con PBKDF2, CSRF, auditoría y servicio de evidencias
+  confinado a `EVIDENCE_DIR`.
+- **UI:** Bootstrap 5 y Chart.js vendorizados para mantener el CSP sin CDN; el
+  historial conserva el resultado del estudio recién predicho y enlaza a la ficha.
+- **Compatibilidad:** se mantiene la ruta `/estudio/<token>/guardar` y el CSV
+  heredado; el historial principal es la base de datos.

@@ -114,6 +114,19 @@ def test_send_report_email_sin_configuracion(make_study, tmp_path):
     assert pdf.exists()
 
 
+def test_send_report_email_exige_password_si_hay_usuario(make_study, tmp_path):
+    # Arrange
+    pdf = tmp_path / "informe.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+
+    # Act
+    with pytest.raises(EmailNotConfigured):
+        send_report_email(_config(password=""), "ana@example.com", make_study(), pdf)
+
+    # Assert
+    assert pdf.exists()
+
+
 def test_build_message_incluye_disclaimer(make_study, tmp_path):
     # Arrange
     pdf = tmp_path / "informe.pdf"

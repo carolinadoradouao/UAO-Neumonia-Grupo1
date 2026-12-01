@@ -1,9 +1,10 @@
 """Interfaz web local para la detección rápida de neumonía.
 
 Expone una *application factory* que sirve un formulario de carga, devuelve el
-resultado de la predicción con el mapa de calor Grad-CAM, genera el informe PDF,
-lo envía por correo y guarda el estudio en un historial local. La lógica de
-dominio permanece en ``src/``: esta capa solo la consume.
+resultado de la predicción con el mapa de calor Grad-CAM, registra el análisis
+en el historial clínico, genera informes PDF, los envía por correo y ofrece un
+tablero ejecutivo. La lógica de dominio permanece en ``src/``: esta capa solo la
+consume.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import mimetypes
 
 from flask import Flask, render_template
 
+from web import auth, db
 from web.config import load_config
 from web.email_service import load_email_config
 from web.pdf_service import limpiar_reportes
@@ -29,7 +31,7 @@ def create_app(config=None) -> Flask:
             inyectar una configuración SMTP.
 
     Returns:
-        Aplicación Flask con el blueprint de la interfaz registrado.
+        Aplicación Flask con los blueprints y el historial clínico listos.
     """
     app = Flask(__name__)
     mimetypes.add_type("font/woff2", ".woff2")
@@ -38,6 +40,9 @@ def create_app(config=None) -> Flask:
         app.config.update(config)
 
     init_security(app)
+    db.init_app(app)
+    db.init_database(app)
+    auth.init_app(app)
 
     app.extensions["studies"] = StudyStore(
         ttl_seconds=app.config["STUDY_TTL_SECONDS"],
@@ -46,6 +51,7 @@ def create_app(config=None) -> Flask:
     email_config = None if config is None else config.get("EMAIL_CONFIG")
     app.extensions["email_config"] = email_config or load_email_config()
 
+    app.register_blueprint(auth.bp)
     app.register_blueprint(bp)
     _preparar_directorios(app)
     _registrar_errores(app)
@@ -56,6 +62,7 @@ def _preparar_directorios(app: Flask) -> None:
     """Crea los directorios de artefactos y aplica la retención configurada."""
     app.config["REPORTS_DIR"].mkdir(parents=True, exist_ok=True)
     app.config["HISTORIAL_PATH"].parent.mkdir(parents=True, exist_ok=True)
+    app.config["EVIDENCE_DIR"].mkdir(parents=True, exist_ok=True)
     limpiar_reportes(
         app.config["REPORTS_DIR"],
         app.config["REPORT_RETENTION_DAYS"],
@@ -69,6 +76,11 @@ def _registrar_errores(app: Flask) -> None:
     def _bad_request(error):
         mensaje = getattr(error, "description", "Petición inválida.")
         return render_template("error.html", mensaje=mensaje), 400
+
+    @app.errorhandler(401)
+    def _unauthorized(error):
+        mensaje = getattr(error, "description", "Inicia sesión para continuar.")
+        return render_template("error.html", mensaje=mensaje), 401
 
     @app.errorhandler(404)
     def _not_found(error):

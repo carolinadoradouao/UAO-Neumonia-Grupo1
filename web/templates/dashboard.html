@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+Dashboard · UAO Neumonía
+{% endblock %}
+
+{% block estilos_extra %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+/>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+{% endblock %}
+
+{% block contenido %}
+
+<div class="admin-page">
+
+  <header class="admin-encabezado">
+    <div>
+      <p class="ruta">Historial clínico · Indicadores</p>
+      <h1>Dashboard ejecutivo</h1>
+      <p>
+        Panorama de los análisis registrados en este equipo. Los datos se
+        actualizan con cada radiografía procesada.
+      </p>
+    </div>
+    <div class="admin-acciones">
+      <a class="btn btn-outline-secondary" href="{{ url_for('web.historial') }}">
+        Ver historial
+      </a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('web.reportes') }}">
+        Reportes
+      </a>
+      <a class="btn btn-success" href="{{ url_for('web.index') }}">
+        Nuevo estudio
+      </a>
+    </div>
+  </header>
+
+  <section class="row g-3" aria-label="Indicadores principales">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card kpi-teal">
+        <p class="kpi-etiqueta">
+          <span class="kpi-icono" aria-hidden="true">Σ</span>
+          Pacientes analizados
+        </p>
+        <p class="kpi-valor">{{ datos.total }}</p>
+        <p class="kpi-nota">Estudios guardados en la base clínica.</p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card kpi-rojo">
+        <p class="kpi-etiqueta">
+          <span class="kpi-icono" aria-hidden="true">!</span>
+          Casos positivos
+        </p>
+        <p class="kpi-valor">{{ datos.positivos }}</p>
+        <p class="kpi-nota">Hallazgos compatibles con neumonía.</p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card">
+        <p class="kpi-etiqueta">
+          <span class="kpi-icono" aria-hidden="true">✓</span>
+          Casos negativos
+        </p>
+        <p class="kpi-valor">{{ datos.negativos }}</p>
+        <p class="kpi-nota">Radiografías sin signos de neumonía.</p>
+      </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <article class="kpi-card kpi-teal">
+        <p class="kpi-etiqueta">
+          <span class="kpi-icono" aria-hidden="true">%</span>
+          Neumonía detectada
+        </p>
+        <p class="kpi-valor">
+          {{ "%.2f"|format(datos.porcentaje) }}<span class="fs-5"> %</span>
+        </p>
+        <p class="kpi-nota">Proporción de positivos sobre el total.</p>
+      </article>
+    </div>
+
+  </section>
+
+  <section class="row g-3 mt-1" aria-label="Series temporales">
+
+    <div class="col-12 col-xl-7">
+      <div class="panel-clinico">
+        <h2>Análisis por día · últimos 14 días</h2>
+        <div class="grafica">
+          <canvas id="grafica-dia" aria-label="Análisis por día" role="img">
+          </canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <div class="panel-clinico">
+        <h2>Distribución por clase</h2>
+        <div class="grafica">
+          <canvas id="grafica-clases" aria-label="Distribución por clase" role="img">
+          </canvas>
+        </div>
+        <p class="panel-nota">
+          Clases emitidas por el modelo: sin neumonía, bacteriana y viral.
+        </p>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="panel-clinico">
+        <h2>Análisis por mes · últimos 12 meses</h2>
+        <div class="grafica">
+          <canvas id="grafica-mes" aria-label="Análisis por mes" role="img">
+          </canvas>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="mt-3" aria-labelledby="ultimos-analisis">
+    <div class="panel-clinico">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="mb-0" id="ultimos-analisis">Últimos análisis</h2>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('web.historial') }}">
+          Ver todos
+        </a>
+      </div>
+
+      {% if datos.ultimos %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Paciente</th>
+              <th scope="col">Documento</th>
+              <th scope="col">Resultado</th>
+              <th scope="col" class="text-end">Probabilidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in datos.ultimos %}
+            <tr>
+              <td>{{ item.fecha_texto }}</td>
+              <td>
+                <a class="paciente-nombre" href="{{ url_for('web.historial_detalle', analysis_id=item.id) }}">
+                  {{ item.nombre }}
+                </a>
+              </td>
+              <td>{{ item.cedula }}</td>
+              <td>
+                <span class="badge-resultado {{ 'positivo' if item.positivo else 'negativo' }}">
+                  {{ item.condicion }}
+                </span>
+              </td>
+              <td class="text-end probabilidad-mini">
+                {{ "%.2f"|format(item.probabilidad) }} %
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="vacio-clinico">
+        <strong>Aún no hay estudios guardados</strong>
+        <p class="mb-0">
+          Analiza una radiografía para que aparezca en el tablero.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+</div>
+
+<script type="application/json" id="datos-series">{{ series|tojson }}</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}

@@ -168,6 +168,9 @@ Resultado del análisis · UAO Neumonía
                 <dt>Médico</dt>
                 <dd>{{ study.medico or "No registrado" }}</dd>
 
+                <dt>Correo del médico</dt>
+                <dd>{{ study.correo_medico or "No registrado" }}</dd>
+
                 <dt>Observaciones</dt>
                 <dd>{{ study.observaciones or "Sin observaciones" }}</dd>
             </dl>
@@ -192,10 +195,20 @@ Resultado del análisis · UAO Neumonía
                     Imprimir
                 </button>
 
+                {% if study.analysis_id %}
+                <a
+                    class="boton boton-secundario"
+                    href="{{ url_for('web.historial_detalle', analysis_id=study.analysis_id) }}"
+                >
+                    Ver ficha clínica
+                </a>
+                {% endif %}
+
+                {% if study.correo %}
                 <form
                     method="post"
-                    action="{{ url_for('web.guardar_estudio', token=token) }}"
-                    data-ocupado="Guardando…"
+                    action="{% if study.analysis_id %}{{ url_for('web.enviar_informe_clinico', analysis_id=study.analysis_id) }}{% else %}{{ url_for('web.enviar_correo', token=token) }}{% endif %}"
+                    data-ocupado="Enviando…"
                 >
                     <input
                         type="hidden"
@@ -203,9 +216,14 @@ Resultado del análisis · UAO Neumonía
                         value="{{ csrf_token() }}"
                     />
                     <button class="boton boton-secundario" type="submit">
-                        Guardar en historial
+                        {% if study.correo_medico %}
+                        Enviar al paciente y al médico
+                        {% else %}
+                        Enviar por correo
+                        {% endif %}
                     </button>
                 </form>
+                {% endif %}
             </div>
 
         </section>

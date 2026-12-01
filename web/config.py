@@ -24,10 +24,23 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: Ruta del modelo entrenado, relativa a la raíz del repositorio.
 MODEL_RELATIVE_PATH = Path("model") / "conv_MLP_84.h5"
 
+#: Archivo de variables locales (ignorado por Git).
+DEFAULT_ENV_FILE = REPO_ROOT / ".env"
+
 #: Artefactos generados: fuera de Git, dentro de ``instance/``.
 DEFAULT_INSTANCE_DIR = REPO_ROOT / "instance"
 DEFAULT_REPORTS_DIR = DEFAULT_INSTANCE_DIR / "reportes"
 DEFAULT_HISTORIAL_PATH = DEFAULT_INSTANCE_DIR / "historial.csv"
+DEFAULT_DATABASE_PATH = DEFAULT_INSTANCE_DIR / "clinica.db"
+DEFAULT_EVIDENCE_DIR = DEFAULT_INSTANCE_DIR / "evidencias"
+
+#: Historial clínico paginado.
+DEFAULT_PAGE_SIZE = 10
+
+#: Cuenta inicial del historial clínico. Cámbiala con ``ADMIN_PASSWORD``.
+DEFAULT_ADMIN_USER = "admin"
+DEFAULT_ADMIN_NAME = "Administrador clínico"
+DEFAULT_ADMIN_PASSWORD = "admin123"
 
 _TRUE_VALUES = frozenset({"1", "true", "yes", "si", "sí", "on"})
 _FALSE_VALUES = frozenset({"0", "false", "no", "off"})
@@ -75,6 +88,51 @@ def _read_path(env, key: str, default: Path) -> Path:
     return path
 
 
+def load_env_file(path: Path | None = None, environ=None) -> dict[str, str]:
+    """Carga un archivo ``.env`` sin sobrescribir variables ya definidas.
+
+    Reconoce ``CLAVE=valor``, comentarios con ``#`` en su propia línea, el
+    prefijo opcional ``export`` y valores entre comillas simples o dobles. No
+    expande variables ni recorta comentarios al final de la línea para no
+    corromper contraseñas que contengan ``#``.
+
+    Args:
+        path: Ruta del archivo. Por defecto, ``.env`` en la raíz del repo.
+        environ: Mapa de variables donde se vuelcan los valores. Por defecto,
+            ``os.environ``.
+
+    Returns:
+        Solo las variables añadidas, útil para diagnóstico y pruebas.
+    """
+    env = os.environ if environ is None else environ
+    archivo = path or DEFAULT_ENV_FILE
+    if not archivo.is_file():
+        return {}
+
+    cargadas: dict[str, str] = {}
+    texto = archivo.read_text(encoding="utf-8-sig")
+    for linea in texto.splitlines():
+        contenido = linea.strip()
+        if not contenido or contenido.startswith("#"):
+            continue
+        if contenido.startswith("export "):
+            contenido = contenido[len("export ") :].lstrip()
+
+        clave, separador, valor = contenido.partition("=")
+        if not separador:
+            continue
+        clave = clave.strip()
+        valor = valor.strip()
+        if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+            valor = valor[1:-1]
+        if not clave or " " in clave or clave in env:
+            continue
+
+        env[clave] = valor
+        cargadas[clave] = valor
+    return cargadas
+
+
 def load_config(environ=None) -> dict:
     """Construye la configuración de Flask a partir del entorno.
 
@@ -110,6 +168,14 @@ def load_config(environ=None) -> dict:
         "SECRET_KEY": env.get("SECRET_KEY") or secrets.token_hex(32),
         "REPORTS_DIR": _read_path(env, "REPORTS_DIR", DEFAULT_REPORTS_DIR),
         "HISTORIAL_PATH": _read_path(env, "HISTORIAL_PATH", DEFAULT_HISTORIAL_PATH),
+        "DATABASE_PATH": _read_path(env, "DATABASE_PATH", DEFAULT_DATABASE_PATH),
+        "EVIDENCE_DIR": _read_path(env, "EVIDENCE_DIR", DEFAULT_EVIDENCE_DIR),
+        "PAGE_SIZE": _read_int(env, "PAGE_SIZE", DEFAULT_PAGE_SIZE, 5, 100),
+        "ADMIN_USER": (env.get("ADMIN_USER") or DEFAULT_ADMIN_USER).strip(),
+        "ADMIN_NAME": (env.get("ADMIN_NAME") or DEFAULT_ADMIN_NAME).strip(),
+        "ADMIN_PASSWORD": env.get("ADMIN_PASSWORD") or DEFAULT_ADMIN_PASSWORD,
+        "LOGIN_DISABLED": _read_bool(env, "LOGIN_DISABLED", False),
+        "DEFAULT_OPERATOR": "operador-local",
         "STUDY_TTL_SECONDS": study_ttl,
         "MAX_STUDIES": max_studies,
         "REPORT_RETENTION_DAYS": retention,

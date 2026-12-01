@@ -8,7 +8,6 @@ import io
 import numpy as np
 
 from web.email_service import EmailConfig, EmailDeliveryError
-from web.history import guardar_estudio, leer_historial
 
 
 def _crear_estudio(client, form_data, upload):
@@ -268,12 +267,28 @@ def test_guardar_estudio_escribe_csv(client, app, form_data, upload, fake_predic
     )
 
     # Assert
-    assert "Estudio guardado" in response.get_data(as_text=True)
+    assert "Copia CSV guardada" in response.get_data(as_text=True)
     with app.config["HISTORIAL_PATH"].open(encoding="utf-8", newline="") as fh:
         rows = list(csv.reader(fh))
     assert rows[0][0] == "fecha"
     assert rows[1][1] == "123456"
     assert rows[1][8] == "normal"
+
+
+def test_predecir_registra_el_analisis_en_el_historial(
+    client, app, form_data, upload, fake_prediction
+):
+    # Act
+    _crear_estudio(client, form_data, upload)
+
+    # Assert
+    from web import clinical
+
+    with app.app_context():
+        pagina = clinical.list_analyses()
+        assert pagina.total == 1
+        assert pagina.items[0].cedula == "123456"
+        assert pagina.items[0].usuario == "operador-local"
 
 
 def test_historial_vacio_muestra_mensaje(client):
@@ -285,9 +300,15 @@ def test_historial_vacio_muestra_mensaje(client):
     assert "Aún no hay estudios guardados" in response.get_data(as_text=True)
 
 
-def test_historial_muestra_registros_y_boton_borrar(client, app, make_study):
+def test_historial_muestra_registros_y_boton_borrar(
+    client, app, form_data, upload, fake_prediction
+):
     # Arrange
-    guardar_estudio(make_study(cedula="123456"), app.config["HISTORIAL_PATH"])
+    _crear_estudio(client, form_data, upload)
+    from web import clinical
+
+    with app.app_context():
+        analysis_id = clinical.list_analyses().items[0].id
 
     # Act
     response = client.get("/historial")
@@ -296,38 +317,43 @@ def test_historial_muestra_registros_y_boton_borrar(client, app, make_study):
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "123456" in html
-    assert "historial/0/borrar" in html
+    assert f"historial/{analysis_id}/borrar" in html
 
 
-def test_borrar_historial_elimina_y_redirige(client, app, make_study, csrf):
+def test_borrar_historial_elimina_y_redirige(
+    client, app, form_data, upload, fake_prediction, csrf
+):
     # Arrange
-    guardar_estudio(make_study(cedula="123456"), app.config["HISTORIAL_PATH"])
+    _crear_estudio(client, form_data, upload)
+    from web import clinical
+
+    with app.app_context():
+        analysis_id = clinical.list_analyses().items[0].id
 
     # Act
     response = client.post(
-        "/historial/0/borrar",
+        f"/historial/{analysis_id}/borrar",
         data={"csrf_token": csrf},
     )
 
     # Assert
     assert response.status_code == 303
     assert response.headers["Location"].endswith("/historial")
-    assert leer_historial(app.config["HISTORIAL_PATH"]) == []
+    with app.app_context():
+        assert clinical.list_analyses().total == 0
 
 
-def test_borrar_historial_indice_invalido_no_rompe(client, app, make_study, csrf):
-    # Arrange
-    guardar_estudio(make_study(cedula="123456"), app.config["HISTORIAL_PATH"])
-
+def test_borrar_historial_inexistente_no_rompe(client, csrf):
     # Act
     response = client.post(
-        "/historial/9/borrar",
+        "/historial/999/borrar",
         data={"csrf_token": csrf},
+        follow_redirects=True,
     )
 
     # Assert
-    assert response.status_code == 303
-    assert len(leer_historial(app.config["HISTORIAL_PATH"])) == 1
+    assert response.status_code == 200
+    assert "No se pudo eliminar el registro" in response.get_data(as_text=True)
 
 
 def test_cabeceras_de_seguridad(client):

@@ -1,0 +1,397 @@
+/* Estilos de los módulos clínicos (dashboard, historial y reportes).
+   Bootstrap 5 aporta la retícula y los componentes; este archivo mantiene la
+   identidad visual y el tono cálido-papel del resto del sitio. */
+
+:root {
+  --clinica-tinta: #1f2933;
+  --clinica-teal: #0f766e;
+  --clinica-teal-suave: #e6f4f1;
+  --clinica-rojo: #b42318;
+  --clinica-rojo-suave: #fdecea;
+  --clinica-ambar: #b45309;
+  --clinica-ambar-suave: #fef3c7;
+  --clinica-borde: #dfe5e1;
+  --clinica-fondo: #f3f5f2;
+}
+
+body {
+  background: var(--clinica-fondo);
+}
+
+.admin-page {
+  width: min(1240px, 100% - 2rem);
+  margin: 0 auto;
+  padding: 1.75rem 0 3.5rem;
+}
+
+.admin-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.admin-encabezado h1 {
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+  margin: 0 0 0.25rem;
+  color: var(--clinica-tinta);
+}
+
+.admin-encabezado p {
+  margin: 0;
+  color: #52606d;
+  max-width: 62ch;
+}
+
+.admin-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.kpi-card {
+  height: 100%;
+  border: 1px solid var(--clinica-borde);
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 1.1rem 1.2rem;
+  box-shadow: 0 1px 2px rgb(31 41 51 / 6%);
+}
+
+.kpi-card .kpi-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #52606d;
+  margin-bottom: 0.65rem;
+}
+
+.kpi-card .kpi-valor {
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--clinica-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-card .kpi-nota {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: #697586;
+}
+
+.kpi-card.kpi-teal .kpi-valor {
+  color: var(--clinica-teal);
+}
+
+.kpi-card.kpi-rojo .kpi-valor {
+  color: var(--clinica-rojo);
+}
+
+.kpi-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.5rem;
+  background: var(--clinica-teal-suave);
+  color: var(--clinica-teal);
+  font-size: 0.9rem;
+}
+
+.panel-clinico {
+  border: 1px solid var(--clinica-borde);
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 1.15rem 1.25rem 1.3rem;
+  box-shadow: 0 1px 2px rgb(31 41 51 / 6%);
+  height: 100%;
+}
+
+.panel-clinico > h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.9rem;
+  color: var(--clinica-tinta);
+}
+
+.panel-clinico .panel-nota {
+  color: #697586;
+  font-size: 0.82rem;
+  margin: 0.6rem 0 0;
+}
+
+.grafica {
+  position: relative;
+  min-height: 260px;
+}
+
+.filtros {
+  border: 1px solid var(--clinica-borde);
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 1rem 1.1rem 1.15rem;
+  margin-bottom: 1.1rem;
+}
+
+.filtros .form-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #52606d;
+}
+
+.tabla-clinica {
+  background: #fff;
+  border: 1px solid var(--clinica-borde);
+  border-radius: 0.9rem;
+  overflow: hidden;
+}
+
+.tabla-clinica table {
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+
+.tabla-clinica thead th {
+  background: var(--clinica-teal-suave);
+  color: #0b4f4a;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--clinica-borde);
+  white-space: nowrap;
+}
+
+.tabla-clinica tbody td {
+  vertical-align: middle;
+}
+
+.paciente-celda {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.avatar-paciente {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--clinica-teal-suave);
+  color: var(--clinica-teal);
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex: 0 0 auto;
+}
+
+.paciente-nombre {
+  font-weight: 600;
+  color: var(--clinica-tinta);
+  text-decoration: none;
+}
+
+.paciente-nombre:hover {
+  text-decoration: underline;
+}
+
+.paciente-meta {
+  display: block;
+  color: #697586;
+  font-size: 0.78rem;
+}
+
+.badge-resultado {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-resultado.positivo {
+  background: var(--clinica-rojo-suave);
+  color: var(--clinica-rojo);
+}
+
+.badge-resultado.negativo {
+  background: var(--clinica-teal-suave);
+  color: var(--clinica-teal);
+}
+
+.probabilidad-mini {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+}
+
+.acciones-fila .btn,
+.acciones-fila button {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.1rem;
+  border-top: 1px solid var(--clinica-borde);
+  background: #fff;
+}
+
+.paginacion .conteo {
+  color: #52606d;
+  font-size: 0.82rem;
+}
+
+.vacio-clinico {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--clinica-borde);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #52606d;
+}
+
+.vacio-clinico strong {
+  display: block;
+  color: var(--clinica-tinta);
+  font-size: 1.05rem;
+  margin-bottom: 0.35rem;
+}
+
+.modal-clinico .modal-header {
+  border-bottom: 1px solid var(--clinica-borde);
+}
+
+.modal-clinico .modal-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.modal-clinico .imagen-modal {
+  width: 100%;
+  border-radius: 0.6rem;
+  border: 1px solid var(--clinica-borde);
+  background: #0b0f10;
+}
+
+.detalle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.detalle-imagenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.detalle-imagenes figure {
+  margin: 0;
+}
+
+.detalle-imagenes img {
+  width: 100%;
+  border-radius: 0.7rem;
+  border: 1px solid var(--clinica-borde);
+  background: #0b0f10;
+}
+
+.detalle-imagenes figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: #52606d;
+}
+
+.ficha-datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  font-size: 0.9rem;
+}
+
+.ficha-datos dt {
+  color: #697586;
+  font-weight: 500;
+}
+
+.ficha-datos dd {
+  margin: 0;
+  color: var(--clinica-tinta);
+}
+
+.aviso-legal {
+  border: 1px solid #f2c94c;
+  background: var(--clinica-ambar-suave);
+  color: #6b4b00;
+  border-radius: 0.7rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+}
+
+.exportar-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tabla-reportes table {
+  font-size: 0.85rem;
+}
+
+.progress-clinico {
+  appearance: none;
+  width: 100%;
+  height: 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--clinica-teal-suave);
+}
+
+.progress-clinico::-webkit-progress-bar {
+  background: var(--clinica-teal-suave);
+}
+
+.progress-clinico::-webkit-progress-value {
+  background: var(--clinica-teal);
+  border-radius: 999px;
+}
+
+.progress-clinico::-moz-progress-bar {
+  background: var(--clinica-teal);
+  border-radius: 999px;
+}
+
+.progress-clinico.positivo::-webkit-progress-value {
+  background: var(--clinica-rojo);
+}
+
+.progress-clinico.positivo::-moz-progress-bar {
+  background: var(--clinica-rojo);
+}
+
+@media (max-width: 900px) {
+  .detalle-grid {
+    grid-template-columns: 1fr;
+  }
+}

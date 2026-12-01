@@ -32,6 +32,48 @@
       "sublabel": "token de sesión · CSP"
     },
     {
+      "id": "auth",
+      "type": "security",
+      "label": "auth",
+      "sublabel": "sesión · PBKDF2 · guardián"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "clinica.db · análisis/operadores/auditoría"
+    },
+    {
+      "id": "clinical",
+      "type": "backend",
+      "label": "clinical",
+      "sublabel": "historial · filtros · KPIs"
+    },
+    {
+      "id": "reports",
+      "type": "backend",
+      "label": "medical_reports",
+      "sublabel": "PDF clínico y ejecutivo"
+    },
+    {
+      "id": "exports",
+      "type": "backend",
+      "label": "exports",
+      "sublabel": "CSV + Excel con resumen"
+    },
+    {
+      "id": "clinical_email",
+      "type": "backend",
+      "label": "clinical_email",
+      "sublabel": "paciente + copia al médico"
+    },
+    {
+      "id": "audit",
+      "type": "backend",
+      "label": "audit",
+      "sublabel": "accesos · borrados · envíos"
+    },
+    {
       "id": "servicio",
       "type": "backend",
       "label": "web.service",
@@ -83,7 +125,7 @@
       "id": "instance",
       "type": "database",
       "label": "instance/",
-      "sublabel": "PDF + historial.csv · fuera de Git"
+      "sublabel": "BD + evidencias + reportes · fuera de Git"
     },
     {
       "id": "smtp",
@@ -100,6 +142,12 @@
       "wraps": [
         "flask",
         "seguridad",
+        "auth",
+        "clinical",
+        "reports",
+        "exports",
+        "clinical_email",
+        "audit",
         "servicio",
         "pdf",
         "correo",
@@ -113,15 +161,95 @@
       "id": "navegador-flask",
       "from": "navegador",
       "to": "flask",
-      "label": "HTTP + CSRF",
+      "label": "HTTP + sesión + CSRF",
       "variant": "emphasis"
     },
     {
       "id": "flask-seguridad",
       "from": "flask",
       "to": "seguridad",
-      "label": "before_request",
+      "label": "CSRF + cabeceras",
       "variant": "security"
+    },
+    {
+      "id": "flask-auth",
+      "from": "flask",
+      "to": "auth",
+      "label": "before_request · login",
+      "variant": "security"
+    },
+    {
+      "id": "auth-db",
+      "from": "auth",
+      "to": "db",
+      "label": "operadores / PBKDF2"
+    },
+    {
+      "id": "flask-clinical",
+      "from": "flask",
+      "to": "clinical",
+      "label": "guardar · buscar · KPIs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "clinical-db",
+      "from": "clinical",
+      "to": "db",
+      "label": "analisis (SQL parametrizado)"
+    },
+    {
+      "id": "clinical-instance",
+      "from": "clinical",
+      "to": "instance",
+      "label": "evidencias/<uuid>"
+    },
+    {
+      "id": "flask-reports",
+      "from": "flask",
+      "to": "reports",
+      "label": "informe clínico / ejecutivo"
+    },
+    {
+      "id": "reports-instance",
+      "from": "reports",
+      "to": "instance",
+      "label": "escribe PDF"
+    },
+    {
+      "id": "flask-exports",
+      "from": "flask",
+      "to": "exports",
+      "label": "CSV / Excel"
+    },
+    {
+      "id": "exports-instance",
+      "from": "exports",
+      "to": "instance",
+      "label": "escribe exportaciones"
+    },
+    {
+      "id": "flask-clinical-email",
+      "from": "flask",
+      "to": "clinical_email",
+      "label": "PDF + imágenes adjuntas"
+    },
+    {
+      "id": "clinical-email-smtp",
+      "from": "clinical_email",
+      "to": "smtp",
+      "label": "paciente + Cc médico"
+    },
+    {
+      "id": "flask-audit",
+      "from": "flask",
+      "to": "audit",
+      "label": "registrar(accion)"
+    },
+    {
+      "id": "audit-db",
+      "from": "audit",
+      "to": "db",
+      "label": "tabla auditoria"
     },
     {
       "id": "flask-servicio",
@@ -197,9 +325,9 @@
       "dot": "cyan",
       "title": "Camino principal web",
       "items": [
-        "Formulario → predicción → 303 a /estudio/<token>",
-        "El token es opaco; el estudio caduca a la hora",
-        "Máximo 8 estudios simultáneos en memoria"
+        "Inicio de sesión → formulario → predicción → 303 a /estudio/<token>",
+        "Cada predicción se guarda automáticamente en el historial clínico",
+        "El token es opaco; el estudio en memoria caduca a la hora"
       ]
     },
     {
@@ -215,19 +343,19 @@
       "dot": "rose",
       "title": "Privacidad y seguridad",
       "items": [
-        "PDF e historial viven en instance/, ignorado por Git",
-        "Cédula saneada antes de formar el nombre del PDF",
-        "Todo texto del paciente se escapa con html.escape",
-        "POST exige token CSRF y cabeceras CSP/no-store"
+        "Sesión Flask + PBKDF2; el historial no queda abierto en localhost",
+        "BD, evidencias y PDF viven en instance/, ignorado por Git",
+        "Evidencias servidas solo por /evidencias/<id>/<tipo>",
+        "Borrados, exportaciones y envíos quedan en auditoría"
       ]
     },
     {
       "dot": "amber",
       "title": "Salidas del estudio",
       "items": [
-        "PDF descargable generado con ReportLab",
-        "Correo SMTP con el PDF adjunto; sin SMTP_HOST la UI avisa",
-        "Historial CSV con escritura serializada"
+        "Informe clínico PDF con imágenes, conclusión y aviso legal",
+        "Correo al paciente con copia al médico y adjuntos",
+        "Reporte ejecutivo PDF, Excel y CSV con indicadores"
       ]
     }
   ]
