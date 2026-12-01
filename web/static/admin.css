@@ -93,6 +93,14 @@ body {
   color: var(--clinica-rojo);
 }
 
+.kpi-card.kpi-verde .kpi-valor {
+  color: var(--clinica-teal);
+}
+
+.kpi-card.kpi-ambar .kpi-valor {
+  color: var(--clinica-ambar);
+}
+
 .kpi-icono {
   display: inline-grid;
   place-items: center;
@@ -120,6 +128,34 @@ body {
   color: var(--clinica-tinta);
 }
 
+.panel-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.panel-titulo h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--clinica-tinta);
+}
+
+.panel-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--clinica-teal-suave);
+  color: #0b4f4a;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .panel-clinico .panel-nota {
   color: #697586;
   font-size: 0.82rem;
@@ -129,6 +165,71 @@ body {
 .grafica {
   position: relative;
   min-height: 260px;
+}
+
+.grafica.grafica-alta {
+  min-height: 300px;
+}
+
+.grafica-vacia {
+  display: grid;
+  place-content: center;
+  min-height: 200px;
+  padding: 1.5rem;
+  border: 1px dashed var(--clinica-borde);
+  border-radius: 0.7rem;
+  background: #fbfcfb;
+  color: #52606d;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.grafica-vacia strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--clinica-tinta);
+  font-size: 0.98rem;
+}
+
+.leyenda-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  align-items: center;
+  margin: 0.9rem 0 0;
+  color: #52606d;
+  font-size: 0.82rem;
+}
+
+.leyenda-colores > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.punto-color {
+  display: inline-block;
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 999px;
+}
+
+.punto-positivo {
+  background: var(--clinica-rojo);
+}
+
+.punto-negativo {
+  background: var(--clinica-teal);
+}
+
+.valor-positivo {
+  color: var(--clinica-rojo);
+  font-weight: 600;
+}
+
+.valor-negativo {
+  color: var(--clinica-teal);
+  font-weight: 600;
 }
 
 .filtros {

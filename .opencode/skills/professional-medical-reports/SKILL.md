@@ -81,5 +81,8 @@ usuario.
    `tests/test_web_admin_routes.py`.
 3. Ejecuta `uv run pytest`, `uv run ruff check .` y
    `uv run ruff format --check .`.
-4. Si cambia el contrato público, actualiza `CONSTITUTION.md` y el ADR
+4. Abre `/dashboard` y `/reportes` en el navegador y confirma que los lienzos
+   tienen contenido: las pruebas HTTP no detectan errores de JavaScript y una
+   variable mal nombrada deja las gráficas en blanco.
+5. Si cambia el contrato público, actualiza `CONSTITUTION.md` y el ADR
    correspondiente en el mismo commit.

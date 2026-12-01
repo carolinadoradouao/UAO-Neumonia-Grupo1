@@ -44,6 +44,22 @@ RESULT_FILTERS = {
 POSITIVE_LABEL = "normal"
 MAX_PAGE_SIZE = 100
 
+# Órdenes estables para las series del dashboard: aunque la base no tenga
+# filas de una categoría, la gráfica conserva el mismo eje y el mismo color.
+SEX_LABELS = ("Femenino", "Masculino", "Otro")
+AGE_BANDS = (
+    ("0-17 años", 0, 18),
+    ("18-39 años", 18, 40),
+    ("40-59 años", 40, 60),
+    ("60 años o más", 60, 200),
+)
+CONFIDENCE_BANDS = (
+    ("< 60 %", 0, 60),
+    ("60-79 %", 60, 80),
+    ("80-89 %", 80, 90),
+    ("90 % o más", 90, 101),
+)
+
 
 @dataclass(frozen=True)
 class Analysis:
@@ -408,12 +424,125 @@ def mark_sent(analysis_id: int) -> None:
     connection.commit()
 
 
+def _series_por_sexo(connection: sqlite3.Connection) -> list[dict]:
+    """Cuenta análisis y positivos por sexo en un orden estable.
+
+    Args:
+        connection: Conexión SQLite de la petición.
+
+    Returns:
+        Una fila por sexo conocido (y por cualquier valor inesperado) con
+        ``sexo``, ``total`` y ``positivos``.
+    """
+    acumulado = {
+        fila["sexo"]: (int(fila["total"]), int(fila["positivos"] or 0))
+        for fila in connection.execute(
+            """
+            SELECT sexo,
+                   COUNT(*) AS total,
+                   SUM(CASE WHEN resultado <> 'normal' THEN 1 ELSE 0 END)
+                       AS positivos
+            FROM analisis
+            GROUP BY sexo
+            """
+        ).fetchall()
+    }
+    orden = list(SEX_LABELS)
+    orden.extend(sorted(clave for clave in acumulado if clave not in SEX_LABELS))
+    return [
+        {
+            "sexo": sexo,
+            "total": acumulado.get(sexo, (0, 0))[0],
+            "positivos": acumulado.get(sexo, (0, 0))[1],
+        }
+        for sexo in orden
+    ]
+
+
+def _series_por_edad(connection: sqlite3.Connection) -> list[dict]:
+    """Agrupa los análisis en los rangos de edad del tablero.
+
+    Args:
+        connection: Conexión SQLite de la petición.
+
+    Returns:
+        Una fila por rango, siempre presente, con ``grupo``, ``total`` y
+        ``positivos``.
+    """
+    acumulado = {
+        fila["grupo"]: (int(fila["total"]), int(fila["positivos"] or 0))
+        for fila in connection.execute(
+            """
+            SELECT CASE
+                       WHEN edad < 18 THEN '0-17 años'
+                       WHEN edad < 40 THEN '18-39 años'
+                       WHEN edad < 60 THEN '40-59 años'
+                       ELSE '60 años o más'
+                   END AS grupo,
+                   COUNT(*) AS total,
+                   SUM(CASE WHEN resultado <> 'normal' THEN 1 ELSE 0 END)
+                       AS positivos
+            FROM analisis
+            GROUP BY grupo
+            """
+        ).fetchall()
+    }
+    return [
+        {
+            "grupo": etiqueta,
+            "total": acumulado.get(etiqueta, (0, 0))[0],
+            "positivos": acumulado.get(etiqueta, (0, 0))[1],
+        }
+        for etiqueta, _, _ in AGE_BANDS
+    ]
+
+
+def _series_confianza_positivos(
+    connection: sqlite3.Connection,
+) -> list[dict]:
+    """Distribuye los casos positivos por confianza del modelo.
+
+    La probabilidad guardada es la confianza en la clase predicha, no la
+    probabilidad clínica de enfermedad. La serie ayuda a separar los
+    hallazgos rotundos de los dudosos.
+
+    Args:
+        connection: Conexión SQLite de la petición.
+
+    Returns:
+        Una fila por banda de confianza, siempre presente, con ``banda`` y
+        ``total``.
+    """
+    acumulado = {
+        fila["banda"]: int(fila["total"])
+        for fila in connection.execute(
+            """
+            SELECT CASE
+                       WHEN probabilidad < 60 THEN '< 60 %'
+                       WHEN probabilidad < 80 THEN '60-79 %'
+                       WHEN probabilidad < 90 THEN '80-89 %'
+                       ELSE '90 % o más'
+                   END AS banda,
+                   COUNT(*) AS total
+            FROM analisis
+            WHERE resultado <> 'normal'
+            GROUP BY banda
+            """
+        ).fetchall()
+    }
+    return [
+        {"banda": etiqueta, "total": acumulado.get(etiqueta, 0)}
+        for etiqueta, _, _ in CONFIDENCE_BANDS
+    ]
+
+
 def statistics() -> dict:
     """Calcula los indicadores del tablero y las series temporales.
 
     Returns:
         Diccionario con totales, porcentaje de neumonía, series diarias y
-        mensuales (rellenas con ceros) y el conteo por clase.
+        mensuales (rellenas con ceros), conteo por clase y los perfiles de
+        edad, sexo y confianza de los casos positivos.
     """
     connection = db.get_db()
     fila = connection.execute(
@@ -487,6 +616,9 @@ def statistics() -> dict:
         "por_clase": por_clase,
         "por_dia": dias,
         "por_mes": meses,
+        "por_sexo": _series_por_sexo(connection),
+        "por_edad": _series_por_edad(connection),
+        "confianza_positivos": _series_confianza_positivos(connection),
         "ultimos": list_analyses(page=1, per_page=5).items,
     }
 

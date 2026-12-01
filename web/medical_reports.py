@@ -19,8 +19,7 @@ from html import escape
 from pathlib import Path
 
 from PIL import Image
-from reportlab.graphics.charts.barcharts import VerticalBarChart
-from reportlab.graphics.shapes import Circle, Drawing, Line
+from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -45,6 +44,7 @@ INK = colors.HexColor("#1f2933")
 MUTED = colors.HexColor("#52606d")
 LIGHT = colors.HexColor("#f0f4f3")
 AMBER = colors.HexColor("#fef3c7")
+AMBER_TEXT = colors.HexColor("#b45309")
 RED = colors.HexColor("#b42318")
 
 DISCLAIMER = (
@@ -137,6 +137,51 @@ def _styles() -> dict:
             fontSize=8,
             leading=10,
             textColor=MUTED,
+            alignment=1,
+        ),
+        "kpi_positivo": ParagraphStyle(
+            "KpiPositivo",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=20,
+            leading=24,
+            textColor=RED,
+            alignment=1,
+        ),
+        "kpi_negativo": ParagraphStyle(
+            "KpiNegativo",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=20,
+            leading=24,
+            textColor=TEAL,
+            alignment=1,
+        ),
+        "kpi_ambar": ParagraphStyle(
+            "KpiAmbar",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=20,
+            leading=24,
+            textColor=AMBER_TEXT,
+            alignment=1,
+        ),
+        "positivo": ParagraphStyle(
+            "PositivoInforme",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            leading=10.5,
+            textColor=RED,
+            alignment=1,
+        ),
+        "negativo": ParagraphStyle(
+            "NegativoInforme",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            leading=10.5,
+            textColor=TEAL,
             alignment=1,
         ),
         "aviso": ParagraphStyle(
@@ -516,11 +561,19 @@ def generar_reporte_estadistico(
         Spacer(1, 12),
         _paragraph("INDICADORES GENERALES", estilos["seccion"]),
         _tabla_kpis(datos, estilos),
+        _paragraph(
+            "Rojo: casos positivos (enfermos). "
+            "Verde: casos negativos (personas sanas).",
+            estilos["leyenda"],
+        ),
         Spacer(1, 10),
-        _paragraph("ANÁLISIS POR MES", estilos["seccion"]),
+        _paragraph("CASOS POSITIVOS Y NEGATIVOS POR MES", estilos["seccion"]),
         _grafica_mensual(datos["por_mes"]),
         Spacer(1, 6),
-        _paragraph("ANÁLISIS POR DÍA (ÚLTIMOS 14 DÍAS)", estilos["seccion"]),
+        _paragraph(
+            "CASOS POSITIVOS Y NEGATIVOS POR DÍA (ÚLTIMOS 14 DÍAS)",
+            estilos["seccion"],
+        ),
         _grafica_diaria(datos["por_dia"]),
         PageBreak(),
         _paragraph("DETALLE MENSUAL", estilos["seccion"]),
@@ -553,13 +606,13 @@ def _tabla_kpis(datos: dict, estilos: dict) -> Table:
     """Cuatro tarjetas de indicadores en una tabla."""
     celdas = []
     etiquetas = []
-    for etiqueta, valor in (
-        ("Pacientes analizados", f"{datos['total']}"),
-        ("Casos positivos", f"{datos['positivos']}"),
-        ("Casos negativos", f"{datos['negativos']}"),
-        ("Neumonía detectada", f"{datos['porcentaje']:.2f} %"),
+    for etiqueta, valor, estilo in (
+        ("Pacientes analizados", f"{datos['total']}", "kpi"),
+        ("Casos positivos (enfermos)", f"{datos['positivos']}", "kpi_positivo"),
+        ("Casos negativos (sanos)", f"{datos['negativos']}", "kpi_negativo"),
+        ("Neumonía detectada", f"{datos['porcentaje']:.2f} %", "kpi_ambar"),
     ):
-        celdas.append(_paragraph(valor, estilos["kpi"]))
+        celdas.append(_paragraph(valor, estilos[estilo]))
         etiquetas.append(_paragraph(etiqueta, estilos["kpi_etiqueta"]))
 
     tabla = Table([celdas, etiquetas], colWidths=[4.25 * cm] * 4)
@@ -578,59 +631,145 @@ def _tabla_kpis(datos: dict, estilos: dict) -> Table:
     return tabla
 
 
-def _bar_chart(etiquetas: list[str], totales: list[int], positivos: list[int]):
-    """Construye una gráfica de barras con dos series."""
-    dibujo = Drawing(460, 170)
-    grafica = VerticalBarChart()
-    grafica.x = 42
-    grafica.y = 28
-    grafica.width = 400
-    grafica.height = 125
-    grafica.data = [totales, positivos]
-    grafica.categoryAxis.categoryNames = etiquetas
-    grafica.categoryAxis.labels.fontName = "Helvetica"
-    grafica.categoryAxis.labels.fontSize = 6.5
-    grafica.categoryAxis.labels.angle = 0
-    grafica.valueAxis.labels.fontName = "Helvetica"
-    grafica.valueAxis.labels.fontSize = 7
-    grafica.valueAxis.valueMin = 0
-    maximo = max([1, *totales, *positivos])
-    grafica.valueAxis.valueMax = maximo * 1.2
-    grafica.bars[0].fillColor = TEAL
-    grafica.bars[1].fillColor = colors.HexColor("#f59e0b")
-    grafica.barWidth = 6
-    grafica.groupSpacing = 8
-    dibujo.add(grafica)
+def _bar_chart(etiquetas: list[str], positivos: list[int], negativos: list[int]):
+    """Construye una gráfica de barras apiladas de positivos y negativos.
 
-    leyenda = Drawing(460, 18)
-    from reportlab.graphics.shapes import Rect, String
+    La altura total de cada barra es el número de análisis del periodo; el
+    segmento rojo son los casos positivos y el verde los negativos. Así se lee
+    de un vistazo la carga asistencial y la proporción de neumonía.
 
-    leyenda.add(Rect(42, 4, 8, 8, fillColor=TEAL, strokeColor=None))
-    leyenda.add(String(54, 6, "Total de análisis", fontName="Helvetica", fontSize=7.5))
-    leyenda.add(
-        Rect(150, 4, 8, 8, fillColor=colors.HexColor("#f59e0b"), strokeColor=None)
+    ReportLab no ofrece barras apiladas en ``VerticalBarChart``, así que las
+    barras se dibujan a mano para conservar la misma lectura que la web.
+    """
+    ancho, alto = 460, 190
+    x0, y0 = 46, 46
+    ancho_grafica, alto_grafica = 388, 118
+    dibujo = Drawing(ancho, alto)
+
+    totales = [
+        positivo + negativo
+        for positivo, negativo in zip(positivos, negativos, strict=True)
+    ]
+    maximo = max([1, *totales])
+    paso = next(
+        (
+            candidato
+            for candidato in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
+            if candidato >= maximo / 4
+        ),
+        maximo,
     )
-    leyenda.add(String(162, 6, "Casos positivos", fontName="Helvetica", fontSize=7.5))
+    eje_max = (maximo + paso - 1) // paso * paso
 
-    contenedor = Table([[dibujo], [leyenda]], colWidths=[17 * cm])
-    contenedor.setStyle(
-        TableStyle(
-            [
-                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-            ]
+    for valor in range(0, eje_max + 1, paso):
+        y = y0 + (valor / eje_max) * alto_grafica
+        dibujo.add(
+            Line(
+                x0,
+                y,
+                x0 + ancho_grafica,
+                y,
+                strokeColor=colors.HexColor("#dfe5e1"),
+                strokeWidth=0.4,
+            )
+        )
+        dibujo.add(
+            String(
+                x0 - 6,
+                y - 2,
+                str(valor),
+                fontName="Helvetica",
+                fontSize=6.5,
+                textAnchor="end",
+                fillColor=MUTED,
+            )
+        )
+    dibujo.add(
+        Line(
+            x0,
+            y0,
+            x0,
+            y0 + alto_grafica,
+            strokeColor=MUTED,
+            strokeWidth=0.6,
         )
     )
-    return contenedor
+
+    espacio = ancho_grafica / len(etiquetas) if etiquetas else ancho_grafica
+    barra = min(espacio * 0.62, 22)
+    for indice, etiqueta in enumerate(etiquetas):
+        positivos_fila = positivos[indice]
+        negativos_fila = negativos[indice]
+        x = x0 + espacio * indice + (espacio - barra) / 2
+        altura_negativos = (negativos_fila / eje_max) * alto_grafica
+        altura_positivos = (positivos_fila / eje_max) * alto_grafica
+        if altura_negativos:
+            dibujo.add(
+                Rect(
+                    x,
+                    y0,
+                    barra,
+                    altura_negativos,
+                    fillColor=TEAL,
+                    strokeColor=colors.white,
+                    strokeWidth=0.4,
+                )
+            )
+        if altura_positivos:
+            dibujo.add(
+                Rect(
+                    x,
+                    y0 + altura_negativos,
+                    barra,
+                    altura_positivos,
+                    fillColor=RED,
+                    strokeColor=colors.white,
+                    strokeWidth=0.4,
+                )
+            )
+        dibujo.add(
+            String(
+                x + barra / 2,
+                y0 - 10,
+                etiqueta,
+                fontName="Helvetica",
+                fontSize=6.5,
+                textAnchor="middle",
+                fillColor=INK,
+            )
+        )
+
+    dibujo.add(Rect(46, 12, 8, 8, fillColor=RED, strokeColor=None))
+    dibujo.add(
+        String(
+            58,
+            14,
+            "Positivos (enfermos)",
+            fontName="Helvetica",
+            fontSize=7.5,
+            fillColor=INK,
+        )
+    )
+    dibujo.add(Rect(190, 12, 8, 8, fillColor=TEAL, strokeColor=None))
+    dibujo.add(
+        String(
+            202,
+            14,
+            "Negativos (sanos)",
+            fontName="Helvetica",
+            fontSize=7.5,
+            fillColor=INK,
+        )
+    )
+    return dibujo
 
 
 def _grafica_mensual(serie: list[dict]):
     """Gráfica de los últimos doce meses."""
     return _bar_chart(
         [item["mes"][2:] for item in serie],
-        [item["total"] for item in serie],
         [item["positivos"] for item in serie],
+        [item["total"] - item["positivos"] for item in serie],
     )
 
 
@@ -638,8 +777,8 @@ def _grafica_diaria(serie: list[dict]):
     """Gráfica de los últimos catorce días."""
     return _bar_chart(
         [item["fecha"][5:] for item in serie],
-        [item["total"] for item in serie],
         [item["positivos"] for item in serie],
+        [item["total"] - item["positivos"] for item in serie],
     )
 
 
@@ -661,8 +800,8 @@ def _tabla_meses(serie: list[dict], estilos: dict) -> Table:
             [
                 _paragraph(item["mes"], estilos["pequeno"]),
                 _paragraph(str(item["total"]), estilos["pequeno"]),
-                _paragraph(str(item["positivos"]), estilos["pequeno"]),
-                _paragraph(str(negativos), estilos["pequeno"]),
+                _paragraph(str(item["positivos"]), estilos["positivo"]),
+                _paragraph(str(negativos), estilos["negativo"]),
                 _paragraph(f"{porcentaje:.1f} %", estilos["pequeno"]),
             ]
         )
@@ -692,10 +831,12 @@ def _puntos_clave(datos: dict, estilos: dict) -> KeepTogether:
         )
     else:
         texto = (
-            f"Se han analizado {total} pacientes, de los cuales "
-            f"{datos['positivos']} presentaron hallazgos compatibles con "
-            f"neumonía ({datos['porcentaje']:.2f} %). Las series mensuales "
-            "permiten observar la tendencia y priorizar campañas de tamizaje."
+            f"Se han analizado {total} pacientes: {datos['positivos']} "
+            f"presentaron hallazgos compatibles con neumonía "
+            f"({datos['porcentaje']:.2f} %) y {datos['negativos']} no "
+            "mostraron signos de la enfermedad (personas sanas). Las series "
+            "mensuales permiten observar la tendencia y priorizar campañas "
+            "de tamizaje."
         )
 
     return KeepTogether(

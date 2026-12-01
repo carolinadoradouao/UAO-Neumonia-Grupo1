@@ -129,10 +129,10 @@ Rutas principales:
 | Ruta | Contenido |
 |------|-----------|
 | `/` | Formulario de un nuevo estudio |
-| `/dashboard` | KPIs, análisis por día y por mes, distribución por clase |
+| `/dashboard` | KPIs y gráficas de evolución, composición, confianza y perfil de casos positivos/negativos |
 | `/historial` | Búsqueda, filtros, orden y paginación del historial clínico |
 | `/historial/<id>` | Ficha completa con imágenes, interpretación y acciones |
-| `/reportes` | Exportaciones CSV/Excel/PDF y auditoría reciente |
+| `/reportes` | Exportaciones CSV/Excel/PDF, gráficas del periodo y auditoría reciente |
 | `/auditoria` | Traza de accesos, borrados, exportaciones y envíos |
 | `/ingresar`, `/cuenta/contrasena` | Acceso y cambio de contraseña |
 
@@ -140,8 +140,8 @@ Rutas principales:
 
 - **PDF individual:** logo vectorial, datos del paciente, resultado, probabilidad,
   interpretación, radiografía, Grad-CAM, conclusión automática y aviso legal.
-- **PDF ejecutivo:** indicadores, gráficas de barras mensuales y diarias, detalle mensual y
-  lectura ejecutiva.
+- **PDF ejecutivo:** indicadores, gráficas apiladas de positivos/negativos por mes y
+  por día, detalle mensual y lectura ejecutiva.
 - **Excel:** hoja de pacientes con autofiltro y hoja de resumen con gráfica nativa.
 - **CSV:** mismas columnas que Excel, con `utf-8-sig` para conservar las tildes.
 
@@ -149,7 +149,9 @@ La lógica vive en `web/medical_reports.py`, `web/exports.py` y `web/clinical.py
 solo orquestan y registran la acción en auditoría. La decisión completa está en el
 [ADR 0003](docs/adr/0003-historial-clinico-sqlite.md) y el estándar de documentos en las
 skills `.opencode/skills/professional-medical-reports/` y
-`.opencode/skills/medical-report-generator/`.
+`.opencode/skills/medical-report-generator/`. Las gráficas siguen la skill
+`.opencode/skills/professional-medical-charts/` y el resumen versionado
+[docs/architecture/graficas-clinicas.md](docs/architecture/graficas-clinicas.md).
 
 ### Seguridad del historial clínico
 

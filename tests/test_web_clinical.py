@@ -254,6 +254,67 @@ def test_statistics_calcula_totales_y_series(app, make_study):
     assert len(datos["ultimos"]) == 3
 
 
+def test_statistics_incluye_perfiles_y_confianza(app, make_study):
+    # Arrange
+    ahora = datetime.now().replace(microsecond=0)
+    _guardar(
+        app,
+        make_study,
+        label="normal",
+        edad=70,
+        sexo="Femenino",
+        probability=99.0,
+        created_at=ahora,
+    )
+    _guardar(
+        app,
+        make_study,
+        label="viral",
+        edad=25,
+        sexo="Masculino",
+        probability=92.0,
+        created_at=ahora,
+    )
+    _guardar(
+        app,
+        make_study,
+        label="bacteriana",
+        edad=35,
+        sexo="Masculino",
+        probability=55.0,
+        created_at=ahora,
+    )
+
+    # Act
+    with app.app_context():
+        datos = clinical.statistics()
+
+    # Assert
+    por_edad = {fila["grupo"]: fila for fila in datos["por_edad"]}
+    assert por_edad["0-17 años"]["total"] == 0
+    assert por_edad["18-39 años"] == {
+        "grupo": "18-39 años",
+        "total": 2,
+        "positivos": 2,
+    }
+    assert por_edad["60 años o más"] == {
+        "grupo": "60 años o más",
+        "total": 1,
+        "positivos": 0,
+    }
+
+    por_sexo = {fila["sexo"]: fila for fila in datos["por_sexo"]}
+    assert por_sexo["Femenino"]["positivos"] == 0
+    assert por_sexo["Masculino"]["positivos"] == 2
+    assert por_sexo["Otro"]["total"] == 0
+
+    confianza = {fila["banda"]: fila["total"] for fila in datos["confianza_positivos"]}
+    assert confianza["< 60 %"] == 1
+    assert confianza["60-79 %"] == 0
+    assert confianza["80-89 %"] == 0
+    assert confianza["90 % o más"] == 1
+
+
 def test_summary_for_resume_filas_filtradas(app, make_study):
     # Arrange
     ahora = datetime.now().replace(microsecond=0)

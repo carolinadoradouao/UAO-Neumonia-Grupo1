@@ -123,6 +123,7 @@ UAO-Neumonia-Grupo1/
 ├── tests/                   # pruebas (pytest)
 ├── docs/                    # documentación, ADRs e investigación
 ├── .github/                 # gobernanza (PR/issue templates, CI, Dependabot, labels)
+├── .opencode/skills/        # guías locales para agentes (no versionadas)
 ├── .opencode/rules/         # reglas para agentes (tgrep)
 ├── AGENTS.md                # contexto para agentes LLM
 ├── CONSTITUTION.md          # este archivo — verdad central
@@ -161,7 +162,7 @@ UAO-Neumonia-Grupo1/
 | `web.exports.exportar_csv(filas, destino)` / `exportar_excel(filas, datos, destino)` | filas + destino | ruta del archivo exportado |
 | `web.clinical.save_analysis(study, usuario)` | estudio + cuenta | identificador del análisis |
 | `web.clinical.list_analyses(...)` | filtros + paginación | `Page` de `Analysis` |
-| `web.clinical.statistics()` | — | totales, porcentaje y series diaria/mensual |
+| `web.clinical.statistics()` | — | totales, porcentaje, series diaria/mensual, clases, perfil por edad/sexo y confianza de positivos |
 | `web.clinical_email.enviar_informe(config, analisis, adjuntos)` | configuración SMTP + análisis + archivos | destinatarios o excepción tipada |
 | `web.auth.authenticate(usuario, password)` | credenciales | cuenta o `None` |
 | `web.audit.registrar(accion, detalle)` | acción + contexto | fila en `auditoria` |
@@ -280,9 +281,12 @@ git push
 | 2026-11-30 | Informes PDF/Excel/CSV con ReportLab y openpyxl; Bootstrap 5 y Chart.js vendorizados | Documentos profesionales y UI tabular sin romper el CSP estricto |
 | 2026-11-30 | Enviar el informe al paciente con copia opcional al médico | Cierra el flujo clínico solicitado; el correo se valida antes de las cabeceras |
 | 2026-11-30 | Skills `professional-medical-reports` y `medical-report-generator` | Fijan el estándar de documentos y el procedimiento de generación para agentes |
+| 2026-12-01 | Skill `professional-medical-charts` y dashboard clínico con series apiladas y tasa de positividad | Unifica la lectura de positivos/negativos, evita comparar totales con subconjuntos y alinea web, PDF y Excel |
 
 > El detalle del historial clínico, la autenticación y los reportes está en
 > [`docs/adr/0003-historial-clinico-sqlite.md`](./docs/adr/0003-historial-clinico-sqlite.md).
+> El estándar de gráficas está en
+> [`docs/architecture/graficas-clinicas.md`](./docs/architecture/graficas-clinicas.md).
 
 ## 10. Notas y tareas pendientes
 
@@ -300,6 +304,7 @@ git push
 - [x] Generar el diagrama de arquitectura con Archify (`docs/arquitectura.json` y `.html`).
 - [x] Añadir historial clínico en SQLite, dashboard, reportes PDF/Excel/CSV y correo con copia al médico.
 - [x] Incorporar autenticación, auditoría y Skills de informes médicos.
+- [x] Estandarizar las gráficas clínicas con la skill `professional-medical-charts`.
 - [ ] Probar el flujo completo con el modelo real y un lote de radiografías de aceptación.
 - [ ] Revisar la retención de PDF (30 días por defecto) con el equipo clínico.
 - [ ] Valorar un límite de intentos de acceso (rate limiting) si el equipo se comparte.
