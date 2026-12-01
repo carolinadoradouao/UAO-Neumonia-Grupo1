@@ -354,5 +354,7 @@ Dentro de la carpeta de proyectos, `~/.gitconfig` puede aplicar un perfil con `i
 | `SMTP_USE_TLS` / `SMTP_USE_SSL` | `true` / `false` | Seguridad de la conexión |
 | `SMTP_TIMEOUT` | `15` | Espera de red en segundos |
 
-> Las credenciales viven solo en el entorno local (`.env`, ignorado por Git). La
-> plantilla está en `.env.example`.
+> Las credenciales viven solo en el entorno local. Copia `.env.example` como `.env`:
+> `web_server.py` lo carga al arrancar y las variables exportadas en el shell tienen
+> prioridad. `make correo` describe la configuración sin secretos y, con
+> `CORREO_DESTINO`, envía una prueba real.

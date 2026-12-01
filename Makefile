@@ -3,7 +3,7 @@
 # =============================================================================
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev pre-commit-install pre-commit lint format format-check test check web clean
+.PHONY: help install dev pre-commit-install pre-commit lint format format-check test check web correo clean
 
 help: ## Muestra esta ayuda
 	@echo "Uso: make <objetivo>"
@@ -19,6 +19,7 @@ help: ## Muestra esta ayuda
 	@echo "  test               Ejecuta las pruebas"
 	@echo "  check              Verificación completa (lint + formato + pruebas)"
 	@echo "  web                Abre la interfaz web local (127.0.0.1:5000)"
+	@echo "  correo             Verifica el SMTP (CORREO_DESTINO=... envía prueba)"
 	@echo "  clean              Limpia cachés y artefactos"
 
 install: ## Sincroniza el entorno virtual e instala dependencias
@@ -48,6 +49,9 @@ check: lint format-check test ## Verificación completa (lint + formato + prueba
 
 web: ## Abre la interfaz web local (127.0.0.1:5000)
 	uv run python web_server.py
+
+correo: ## Verifica la configuración SMTP (CORREO_DESTINO=... envía una prueba)
+	uv run python -m web.email_check $(if $(CORREO_DESTINO),--destino "$(CORREO_DESTINO)",)
 
 clean: ## Limpia cachés y artefactos
 	uv run python -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for p in ['.pytest_cache', '.ruff_cache', 'dist', 'build', 'htmlcov']]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').rglob('__pycache__')]"

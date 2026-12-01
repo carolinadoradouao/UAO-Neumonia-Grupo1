@@ -173,16 +173,42 @@ encerradas en círculos rojos. También hay dos páginas informativas:
 
 ### Configurar el correo (SMTP)
 
-Copia [`.env.example`](./.env.example) y exporta las variables en tu shell. Ejemplo en
-PowerShell:
+Copia [`.env.example`](./.env.example) como `.env` en la raíz y rellena las variables.
+`web_server.py` carga ese archivo al arrancar; si una variable ya está exportada en el
+shell, el entorno tiene prioridad.
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=tu-correo@example.com
+SMTP_PASSWORD=tu-token-de-aplicacion
+SMTP_FROM=tu-correo@example.com
+SMTP_USE_TLS=true
+SMTP_USE_SSL=false
+```
+
+| Proveedor | `SMTP_HOST` | `SMTP_PORT` | Seguridad |
+|-----------|-------------|-------------|-----------|
+| **UAO institucional** (`@uao.edu.co`, `@uaovirtual.edu.co`) | `smtp.gmail.com` | `587` | STARTTLS + contraseña de aplicación (Google Workspace) |
+| Gmail | `smtp.gmail.com` | `587` | STARTTLS + token de aplicación |
+| Outlook / Microsoft 365 | `smtp.office365.com` | `587` | STARTTLS |
+| Zoho | `smtp.zoho.com` | `587` | STARTTLS |
+| SMTP con SSL directo | según proveedor | `465` | `SMTP_USE_SSL=true`, `SMTP_USE_TLS=false` |
+
+> El correo de la UAO está alojado en Google Workspace, por eso comparte servidor
+> con Gmail. `SMTP_USER` y `SMTP_FROM` deben ser la misma cuenta institucional y
+> la contraseña debe ser una **contraseña de aplicación** (16 caracteres), no la
+> del portal. Si la universidad bloquea las contraseñas de aplicación, la USU
+> (`usu@uao.edu.co`) puede habilitar un relay SMTP o entregar credenciales
+> equivalentes. Google limita cada mensaje a ~20 MB: si el informe con las tres
+> imágenes lo supera, el envío se rechazará y habrá que reducir los adjuntos.
+
+Comprueba la configuración sin enviar nada y después con un correo de prueba:
 
 ```powershell
-$env:SMTP_HOST = "smtp.gmail.com"
-$env:SMTP_PORT = "587"
-$env:SMTP_USER = "tu-correo@example.com"
-$env:SMTP_PASSWORD = "tu-token-de-aplicacion"
-$env:SMTP_FROM = "tu-correo@example.com"
-make web
+make correo
+make correo CORREO_DESTINO=tu-correo@example.com
+# equivalente: uv run python -m web.email_check --destino tu-correo@example.com
 ```
 
 - En Gmail/Outlook usa un **token de aplicación**, no la contraseña principal.

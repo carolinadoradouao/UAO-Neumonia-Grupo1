@@ -27,6 +27,10 @@ DISCLAIMER = (
     "Este informe es una herramienta académica de apoyo diagnóstico y no "
     "reemplaza la valoración de un profesional de la salud."
 )
+NOT_CONFIGURED_MESSAGE = (
+    "El envío por correo no está configurado. Define SMTP_HOST, SMTP_USER, "
+    "SMTP_PASSWORD y SMTP_FROM en el archivo .env o en el entorno."
+)
 
 
 class EmailError(RuntimeError):
@@ -215,6 +219,36 @@ def build_message(
     return message
 
 
+def send_message(config: EmailConfig, message: EmailMessage) -> None:
+    """Entrega por SMTP un mensaje ya construido.
+
+    Args:
+        config: Configuración SMTP.
+        message: Mensaje con remitente, destinatarios y adjuntos.
+
+    Raises:
+        EmailNotConfigured: Si falta ``SMTP_HOST`` o el remitente.
+        EmailDeliveryError: Si el servidor rechaza la conexión o el mensaje.
+    """
+    if not config.configured:
+        raise EmailNotConfigured(NOT_CONFIGURED_MESSAGE)
+
+    try:
+        if config.use_ssl:
+            client = smtplib.SMTP_SSL(config.host, config.port, timeout=config.timeout)
+        else:
+            client = smtplib.SMTP(config.host, config.port, timeout=config.timeout)
+
+        with client:
+            if config.use_tls and not config.use_ssl:
+                client.starttls()
+            if config.user:
+                client.login(config.user, config.password)
+            client.send_message(message)
+    except (smtplib.SMTPException, OSError) as error:
+        raise EmailDeliveryError(f"No se pudo enviar el correo: {error}") from error
+
+
 def send_report_email(
     config: EmailConfig,
     recipient: str,
@@ -235,28 +269,11 @@ def send_report_email(
         ValueError: Si el destinatario no es válido.
     """
     if not config.configured:
-        raise EmailNotConfigured(
-            "El envío por correo no está configurado. Define SMTP_HOST, "
-            "SMTP_USER, SMTP_PASSWORD y SMTP_FROM."
-        )
+        raise EmailNotConfigured(NOT_CONFIGURED_MESSAGE)
 
     destination = validate_recipient(recipient)
     message = build_message(config, destination, study, attachment)
-
-    try:
-        if config.use_ssl:
-            client = smtplib.SMTP_SSL(config.host, config.port, timeout=config.timeout)
-        else:
-            client = smtplib.SMTP(config.host, config.port, timeout=config.timeout)
-
-        with client:
-            if config.use_tls and not config.use_ssl:
-                client.starttls()
-            if config.user:
-                client.login(config.user, config.password)
-            client.send_message(message)
-    except (smtplib.SMTPException, OSError) as error:
-        raise EmailDeliveryError(f"No se pudo enviar el correo: {error}") from error
+    send_message(config, message)
 
 
 def ahora() -> datetime:

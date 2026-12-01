@@ -24,6 +24,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: Ruta del modelo entrenado, relativa a la raíz del repositorio.
 MODEL_RELATIVE_PATH = Path("model") / "conv_MLP_84.h5"
 
+#: Archivo de variables locales (ignorado por Git).
+DEFAULT_ENV_FILE = REPO_ROOT / ".env"
+
 #: Artefactos generados: fuera de Git, dentro de ``instance/``.
 DEFAULT_INSTANCE_DIR = REPO_ROOT / "instance"
 DEFAULT_REPORTS_DIR = DEFAULT_INSTANCE_DIR / "reportes"
@@ -83,6 +86,51 @@ def _read_path(env, key: str, default: Path) -> Path:
     if not path.is_absolute():
         path = REPO_ROOT / path
     return path
+
+
+def load_env_file(path: Path | None = None, environ=None) -> dict[str, str]:
+    """Carga un archivo ``.env`` sin sobrescribir variables ya definidas.
+
+    Reconoce ``CLAVE=valor``, comentarios con ``#`` en su propia línea, el
+    prefijo opcional ``export`` y valores entre comillas simples o dobles. No
+    expande variables ni recorta comentarios al final de la línea para no
+    corromper contraseñas que contengan ``#``.
+
+    Args:
+        path: Ruta del archivo. Por defecto, ``.env`` en la raíz del repo.
+        environ: Mapa de variables donde se vuelcan los valores. Por defecto,
+            ``os.environ``.
+
+    Returns:
+        Solo las variables añadidas, útil para diagnóstico y pruebas.
+    """
+    env = os.environ if environ is None else environ
+    archivo = path or DEFAULT_ENV_FILE
+    if not archivo.is_file():
+        return {}
+
+    cargadas: dict[str, str] = {}
+    texto = archivo.read_text(encoding="utf-8-sig")
+    for linea in texto.splitlines():
+        contenido = linea.strip()
+        if not contenido or contenido.startswith("#"):
+            continue
+        if contenido.startswith("export "):
+            contenido = contenido[len("export ") :].lstrip()
+
+        clave, separador, valor = contenido.partition("=")
+        if not separador:
+            continue
+        clave = clave.strip()
+        valor = valor.strip()
+        if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+            valor = valor[1:-1]
+        if not clave or " " in clave or clave in env:
+            continue
+
+        env[clave] = valor
+        cargadas[clave] = valor
+    return cargadas
 
 
 def load_config(environ=None) -> dict:
