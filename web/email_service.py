@@ -232,6 +232,10 @@ def send_message(config: EmailConfig, message: EmailMessage) -> None:
     """
     if not config.configured:
         raise EmailNotConfigured(NOT_CONFIGURED_MESSAGE)
+    if config.user and not config.password:
+        raise EmailNotConfigured(
+            "El usuario SMTP está definido pero falta SMTP_PASSWORD."
+        )
 
     try:
         if config.use_ssl:

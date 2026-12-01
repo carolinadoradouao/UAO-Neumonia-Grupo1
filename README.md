@@ -192,6 +192,7 @@ SMTP_USE_SSL=false
 | **UAO institucional** (`@uao.edu.co`, `@uaovirtual.edu.co`) | `smtp.gmail.com` | `587` | STARTTLS + contraseña de aplicación (Google Workspace) |
 | Gmail | `smtp.gmail.com` | `587` | STARTTLS + token de aplicación |
 | Outlook / Microsoft 365 | `smtp.office365.com` | `587` | STARTTLS |
+| Outlook.com / Hotmail (`@hotmail.com`, `@outlook.com`, `@live.com`) | `smtp-mail.outlook.com` | `587` | STARTTLS, **solo OAuth2** (Microsoft deshabilitó la contraseña) |
 | Zoho | `smtp.zoho.com` | `587` | STARTTLS |
 | SMTP con SSL directo | según proveedor | `465` | `SMTP_USE_SSL=true`, `SMTP_USE_TLS=false` |
 
@@ -202,6 +203,14 @@ SMTP_USE_SSL=false
 > (`usu@uao.edu.co`) puede habilitar un relay SMTP o entregar credenciales
 > equivalentes. Google limita cada mensaje a ~20 MB: si el informe con las tres
 > imágenes lo supera, el envío se rechazará y habrá que reducir los adjuntos.
+>
+> **Outlook.com y Hotmail ya no admiten contraseña para SMTP.** Microsoft retiró
+> la autenticación básica el 16 de septiembre de 2024, también con contraseñas de
+> aplicación: el servidor anuncia `LOGIN` y `XOAUTH2`, pero rechaza `LOGIN` con
+> `5.7.139 Authentication unsuccessful`. Este proyecto usa `smtplib` con usuario
+> y contraseña, así que **no puede enviar** desde una cuenta personal de
+> Microsoft; haría falta implementar OAuth2 (`XOAUTH2`) o usar otro proveedor
+> (Gmail, Zoho, relay institucional o un servicio de pruebas SMTP).
 
 Comprueba la configuración sin enviar nada y después con un correo de prueba:
 

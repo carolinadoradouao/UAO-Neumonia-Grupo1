@@ -37,6 +37,11 @@ def _mask_user(user: str) -> str:
     return f"{visible}{'*' * max(len(local) - len(visible), 1)}@{dominio}"
 
 
+def is_ready(config: EmailConfig) -> bool:
+    """Indica si hay datos suficientes para intentar un envío."""
+    return config.configured and (not config.user or bool(config.password))
+
+
 def describe(config: EmailConfig) -> list[str]:
     """Devuelve un resumen legible de la configuración, sin secretos."""
     if config.use_ssl:
@@ -51,7 +56,13 @@ def describe(config: EmailConfig) -> list[str]:
     else:
         contrasena = "sin definir"
 
-    estado = "listo para enviar" if config.configured else "INCOMPLETO"
+    if not config.configured:
+        estado = "INCOMPLETO (faltan servidor o remitente)"
+    elif not is_ready(config):
+        estado = "INCOMPLETO (falta SMTP_PASSWORD)"
+    else:
+        estado = "listo para enviar"
+
     return [
         f"Servidor:   {config.host or '(sin definir)'}",
         f"Puerto:     {config.port}",
@@ -104,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.destino:
         print("\nAñade --destino <correo> para enviar un mensaje de prueba.")
-        return 0 if config.configured else 1
+        return 0 if is_ready(config) else 1
 
     try:
         destino = validate_recipient(args.destino)

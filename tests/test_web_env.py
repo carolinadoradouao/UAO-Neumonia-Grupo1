@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from web.config import load_env_file
-from web.email_check import describe
+from web.email_check import describe, is_ready
 from web.email_service import EmailConfig
 
 
@@ -101,3 +101,35 @@ def test_describe_marca_configuracion_incompleta():
 
     # Assert
     assert "INCOMPLETO" in texto
+
+
+def test_describe_detecta_password_faltante():
+    # Arrange
+    config = EmailConfig(
+        host="smtp.example.com",
+        user="persona@example.com",
+        sender="bot@example.com",
+    )
+
+    # Act
+    texto = "\n".join(describe(config))
+
+    # Assert
+    assert "falta SMTP_PASSWORD" in texto
+    assert is_ready(config) is False
+
+
+def test_is_ready_con_usuario_y_password():
+    # Arrange
+    config = EmailConfig(
+        host="smtp.example.com",
+        user="persona@example.com",
+        password="secreto",
+        sender="bot@example.com",
+    )
+
+    # Act
+    listo = is_ready(config)
+
+    # Assert
+    assert listo is True
