@@ -2,15 +2,15 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Implementada (fases 0–3) |
-| **Fecha** | 2026-11-24 (actualizado 2026-11-25) |
+| **Estado** | Implementada (fases 0–3 y 5) |
+| **Fecha** | 2026-11-24 (actualizado 2026-11-30) |
 | **Autor** | Arquitectura — sesión OpenCode |
-| **Alcance** | Añadir una interfaz web al visor de neumonía sin romper la interfaz Tkinter |
-| **Naturaleza del cambio** | Aditivo (capa de entrega nueva sobre lógica existente) |
+| **Alcance** | Añadir una interfaz web al visor de neumonía; la fase 5 retiró Tkinter |
+| **Naturaleza del cambio** | Aditivo primero; la vista de escritorio se retiró después |
 
 > Este documento conserva el análisis y el plan original. El estado real de la
 > implementación, incluidas las desviaciones (correo SMTP, almacén por token y
-> artefactos en `instance/`), está en §15 y en el
+> artefactos en `instance/`), está en §15, en el cierre de §16 y en el
 > [ADR 0002](../adr/0002-informes-correo-e-historial.md).
 
 ---
@@ -512,7 +512,7 @@ make check  # lint + formato + pruebas (ambas interfaces)
 | 2 · Web mínima | Completada | `web/`, `web_server.py`, `make web`, pruebas HTTP con `test_client()` |
 | 3 · Persistencia y reporte | Completada | PDF con ReportLab, historial CSV y correo SMTP |
 | 4 · Empaquetado | Pendiente | `Dockerfile.web` no creado; el Dockerfile actual sigue siendo de escritorio |
-| 5 · Retiro de Tkinter | No ejecutada | Coexistencia vigente |
+| 5 · Retiro de Tkinter | Ejecutada (2026-11-30) | Se retiraron `detector_neumonia.py`, `src/ui.py` y las pruebas de la vista; `make run` eliminado |
 
 Desviaciones respecto del plan original:
 
@@ -530,3 +530,15 @@ Desviaciones respecto del plan original:
 7. **Lectura y regiones**: `web/diagnostico.py` centraliza el texto clínico y
    `src/regions.py` convierte el Grad-CAM en círculos rojos; el PDF y el correo reutilizan
    la misma lectura. Se añadieron las páginas de preguntas frecuentes y desarrolladores.
+
+## 16. Cierre de la migración (2026-11-30)
+
+Se ejecutó la fase 5 del plan:
+
+- Se retiraron `detector_neumonia.py` y `src/ui.py`, junto con las pruebas de la vista
+  Tkinter.
+- `tests/test_integrator_ui.py` se convirtió en `tests/test_integrator.py`; se conservaron
+  las pruebas del orquestador que usa la web.
+- `make run` desaparece: `make web` es la única forma de abrir la aplicación.
+- `src/` mantiene el dominio sin dependencias de escritorio; la web es la única vista.
+- `README.md`, `CONSTITUTION.md` y `AGENTS.md` reflejan el estado final.

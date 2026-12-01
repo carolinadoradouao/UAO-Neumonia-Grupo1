@@ -16,7 +16,7 @@ body:
     attributes:
       label: "Descripción del problema"
       description: "Explica de forma clara y concisa qué está fallando."
-      placeholder: "Al ejecutar `uv run python detector_neumonia.py` el sistema ..."
+      placeholder: "Al ejecutar `uv run python web_server.py` el sistema ..."
     validations:
       required: true
 
@@ -53,7 +53,7 @@ body:
     attributes:
       label: "Componente afectado"
       options:
-        - "Interfaz / frontend (Tkinter)"
+        - "Interfaz / frontend (web)"
         - "Lectura / preprocesamiento (DICOM)"
         - "Modelos / ML (TensorFlow)"
         - "Grad-CAM"

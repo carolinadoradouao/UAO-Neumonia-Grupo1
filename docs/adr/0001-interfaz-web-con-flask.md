@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aceptado |
+| **Estado** | Aceptado (decisión de coexistencia reemplazada el 2026-11-30) |
 | **Fecha** | 2026-11-24 |
 | **Decisores** | Equipo UAO Neumonía Grupo 1 |
 | **Documento de origen** | [`../architecture/migracion-interfaz-web.md`](../architecture/migracion-interfaz-web.md) |
@@ -58,3 +58,10 @@ Restricciones vigentes:
   headless, así que la CI no necesita cambios.
 - El retiro de Tkinter queda como fase separada y explícita, no como efecto de esta
   decisión.
+
+## Actualización 2026-11-30
+
+La coexistencia terminó: se retiraron `detector_neumonia.py`, `src/ui.py` y las pruebas de
+la vista de escritorio. La web es ahora la única interfaz y `make web` el único comando de
+arranque. Las decisiones de este ADR sobre Flask, el estado por token y la composición del
+heatmap siguen vigentes.

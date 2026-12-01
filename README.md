@@ -14,7 +14,8 @@
 - [Uso de la herramienta](#uso-de-la-herramienta)
 - [Interfaz web local](#interfaz-web-local)
 - [Estructura del proyecto](#estructura-del-proyecto)
-- [Arquitectura MVC](#arquitectura-mvc-6-módulos)
+- [Arquitectura](#arquitectura)
+- [Módulos del proyecto](#módulos-del-proyecto)
 - [Acerca del modelo](#acerca-del-modelo)
 - [Acerca de Grad-CAM](#acerca-de-grad-cam)
 - [Contribución](#contribución)
@@ -60,13 +61,10 @@ make install
 ### Ejecución
 
 ```bash
-# Abrir la interfaz gráfica
-uv run python detector_neumonia.py
+# Abrir la interfaz web local (http://127.0.0.1:5000)
+uv run python web_server.py
 
 # Alternativa usando Make
-make run
-
-# Abrir la interfaz web local (http://127.0.0.1:5000)
 make web
 ```
 
@@ -89,21 +87,24 @@ make test
 make check    # lint + formato + pruebas
 ```
 
-### Uso de la Interfaz Gráfica
+### Uso de la interfaz web
 
-- Ingrese la cédula del paciente en la caja de texto
-- Presione el botón 'Cargar Imagen', seleccione la imagen del explorador de archivos del computador (Imagenes de prueba en https://drive.google.com/drive/folders/1WOuL0wdVC6aojy8IfssHcqZ4Up14dy0g?usp=drive_link)
-- Presione el botón 'Predecir' y espere unos segundos hasta que observe los resultados
-- Presione el botón 'Guardar' para almacenar la información del paciente en un archivo excel con extensión .csv
-- Presione el botón 'PDF' para descargar un archivo PDF con la información desplegada en la interfaz
-- Presión el botón 'Borrar' si desea cargar una nueva imagen
+- Completa los datos del paciente: cédula, nombre, edad, sexo, correo, teléfono, médico
+  tratante y observaciones.
+- Adjunta la radiografía en formato DICOM, JPG o PNG (imágenes de prueba en
+  https://drive.google.com/drive/folders/1WOuL0wdVC6aojy8IfssHcqZ4Up14dy0g?usp=drive_link).
+- Presiona **Analizar** y espera unos segundos: verás la radiografía original, el mapa de
+  calor Grad-CAM y las regiones señaladas con círculos rojos.
+- Descarga el informe en PDF, imprímelo o envíalo por correo si el servidor tiene SMTP
+  configurado.
+- Consulta el historial local de estudios y elimina los que ya no necesites.
 
 ---
 
 ## Interfaz web local
 
-La web reutiliza el mismo dominio que la interfaz de escritorio (`src/integrator.py`) y
-añade el informe PDF, el envío por correo y el historial.
+La web reutiliza el dominio de inferencia de `src/integrator.py` y añade el informe PDF,
+el envío por correo y el historial.
 
 ```bash
 # Arrancar el servidor local (http://127.0.0.1:5000)
@@ -158,17 +159,15 @@ make web
 
 ```
 UAO-Neumonia-Grupo1/
-├── detector_neumonia.py     # Punto de entrada de la aplicación (Tkinter)
 ├── web_server.py            # Punto de entrada de la interfaz web (Flask)
-├── src/                     # Módulos de la aplicación (MVC, namespace `src.*`)
+├── src/                     # Dominio de la aplicación (namespace `src.*`)
 │   ├── load_model.py
 │   ├── read_img.py
 │   ├── preprocess_img.py
 │   ├── grad_cam.py
-│   ├── overlay.py           # Composición Grad-CAM sin Tkinter
+│   ├── overlay.py           # Composición Grad-CAM sobre la radiografía
 │   ├── regions.py           # Regiones del Grad-CAM en círculos rojos
-│   ├── integrator.py
-│   └── ui.py
+│   └── integrator.py
 ├── web/                     # Capa de entrega HTTP
 │   ├── __init__.py          # create_app()
 │   ├── config.py            # Configuración por entorno
@@ -203,46 +202,53 @@ UAO-Neumonia-Grupo1/
 └── Makefile                 # Automatización de tareas
 ```
 
-> El modelo `conv_MLP_84.h5` no se versiona: colócalo en `model/` antes de ejecutar la
-> interfaz.
+> El modelo `conv_MLP_84.h5` no se versiona: colócalo en `model/` antes de arrancar la
+> interfaz web.
 
-## Arquitectura MVC (6 módulos)
+## Arquitectura
+
+La interfaz web es la única capa de presentación. `web/routes.py` recibe la petición,
+`web/service.py` valida y serializa la inferencia, y `src/integrator.py` coordina el
+dominio reutilizable.
 
 ```
-                 +-------------------------+
-                 |      ui.py (Vista)      |
-                 +------------+------------+
-                              |
-                              v
-                 +-------------------------+
-                 | integrator.py (Control) |
-                 +--+-------+-------+----+-+
-                    |       |       |    |
-                    v       v       v    v
-              read_img  preprocess grad_cam load_model
-              (Modelo)   (Modelo)  (Modelo) (Modelo)
+Navegador
+   │ HTTP + CSRF
+   ▼
+web/ (Flask)
+   ├── routes.py ───────► service.py ──► src/integrator.py
+   │                                        ├── read_img
+   │                                        ├── preprocess_img
+   │                                        ├── load_model
+   │                                        └── grad_cam ──► src/overlay.py
+   ├── diagnostico.py (lectura clínica)
+   ├── pdf_service.py (ReportLab) ──► instance/reportes/
+   ├── email_service.py (SMTP)
+   ├── history.py (CSV) ────────────► instance/historial.csv
+   └── store.py (token + TTL)
 ```
 
-- **Vista:** `ui.py` muestra la imagen, el heatmap y los resultados.
-- **Controlador:** `integrator.py` coordina los módulos y retorna solo lo necesario para la interfaz.
-- **Modelo:** `read_img.py`, `preprocess_img.py`, `grad_cam.py` y `load_model.py` contienen la lógica de lectura, preprocesamiento, explicación y carga de la red neuronal.
+- **Dominio:** `read_img.py`, `preprocess_img.py`, `grad_cam.py` y `load_model.py`.
+- **Orquestador:** `integrator.py` conserva el orden de ejecución y devuelve etiqueta,
+  probabilidad y mapa de calor.
+- **Presentación:** `web/` renderiza el formulario, el resultado, el PDF, el correo y el
+  historial; `diagnostico.py` traduce la predicción a una lectura comprensible.
 
-### Arquitectura de runtime (web + escritorio)
+### Arquitectura de runtime (web)
 
-Mapa interactivo (autocontenido, generado con Archify): abre
-[`docs/arquitectura.html`](./docs/arquitectura.html). La fuente reproducible está en
-[`docs/arquitectura.json`](./docs/arquitectura.json).
+El diagrama se renderiza directamente en GitHub. La fuente editable del mapa de arquitectura
+está en [`docs/arquitectura.json`](./docs/arquitectura.json).
 
 ```mermaid
 flowchart LR
     N[Navegador] -->|HTTP + CSRF| W[web/ Flask]
-    T[Tkinter] --> I[src/integrator]
-    W --> I
+    W --> I[src/integrator]
     I --> R[read_img]
     I --> P[preprocess_img]
     I --> M[load_model]
     I --> G[grad_cam]
     G --> O[src/overlay]
+    G --> RG[src/regions]
     W --> S[StudyStore<br/>token + TTL]
     W --> PDF[pdf_service<br/>ReportLab]
     W --> EM[email_service<br/>SMTP]
@@ -253,26 +259,23 @@ flowchart LR
 
 ---
 
-## Arquitectura de archivos propuesta.
+## Módulos del proyecto
 
-## detector_neumonia.py
+### Dominio (`src/`)
 
-Contiene el diseño de la interfaz gráfica utilizando Tkinter.
+#### src/integrator.py
 
-Los botones llaman métodos contenidos en otros scripts.
+Integra los demás módulos y retorna solo lo necesario para la interfaz web: la clase, la
+probabilidad y el mapa de calor generado por Grad-CAM.
 
-## src/integrator.py
+#### src/read_img.py
 
-Es un módulo que integra los demás scripts y retorna solamente lo necesario para ser visualizado en la interfaz gráfica.
-Retorna la clase, la probabilidad y una imagen el mapa de calor generado por Grad-CAM.
+Lee la imagen en formato DICOM o convencional, la convierte a arreglo y la deja lista para
+el preprocesamiento y la vista previa.
 
-## src/read_img.py
+#### src/preprocess_img.py
 
-Script que lee la imagen en formato DICOM para visualizarla en la interfaz gráfica. Además, la convierte a arreglo para su preprocesamiento.
-
-## src/preprocess_img.py
-
-Script que recibe el arreglo proveniento de read_img.py, realiza las siguientes modificaciones:
+Recibe el arreglo proveniente de `read_img.py` y realiza:
 
 - resize a 512x512
 - conversión a escala de grises
@@ -280,17 +283,38 @@ Script que recibe el arreglo proveniento de read_img.py, realiza las siguientes 
 - normalización de la imagen entre 0 y 1
 - conversión del arreglo de imagen a formato de batch (tensor)
 
-## src/load_model.py
+#### src/load_model.py
 
-Script que lee el archivo binario del modelo de red neuronal convolucional previamente entrenado llamado 'conv_MLP_84.h5'.
+Lee el archivo binario del modelo de red neuronal convolucional previamente entrenado
+llamado `conv_MLP_84.h5`.
 
-## src/grad_cam.py
+#### src/grad_cam.py
 
-Script que recibe la imagen y la procesa, carga el modelo, obtiene la predicción y la capa convolucional de interés para obtener las características relevantes de la imagen.
+Obtiene la predicción y la capa convolucional de interés para generar el mapa de calor con
+las características relevantes de la imagen.
 
-## src/ui.py
+#### src/overlay.py
 
-Módulo de la vista encargado de construir y actualizar la interfaz gráfica.
+Compone el mapa de calor sobre la radiografía con los parámetros originales (JET, 60/40,
+512x512) para que la web no dependa de ninguna biblioteca de escritorio.
+
+#### src/regions.py
+
+Agrupa los picos del Grad-CAM y dibuja un círculo rojo por región, con ubicación y
+extensión aproximadas.
+
+### Capa web (`web/`)
+
+- `routes.py` — rutas HTTP delgadas (formulario, resultado, PDF, correo, historial, FAQ y
+  desarrolladores).
+- `service.py` — orquesta la predicción y serializa la inferencia con un lock.
+- `diagnostico.py` — lectura clínica detallada compartida por web, PDF y correo.
+- `store.py` — estudios recientes en memoria con token y TTL.
+- `pdf_service.py` / `email_service.py` — informe PDF y envío SMTP.
+- `history.py` — historial CSV local.
+- `security.py` — CSRF por sesión y cabeceras de seguridad.
+- `forms.py` — validación de los datos del paciente.
+- `render.py` — imágenes a PNG y data URI.
 
 ---
 

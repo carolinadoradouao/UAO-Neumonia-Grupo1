@@ -1,8 +1,8 @@
 """Composición visual del mapa de calor Grad-CAM sobre la radiografía.
 
-Este módulo concentra la superposición del heatmap para que cualquier vista
-(escritorio o navegador) produzca exactamente el mismo resultado sin depender
-de Tkinter. Reproduce los parámetros originales de ``src.ui``: mapa de color
+Este módulo concentra la superposición del heatmap para que la interfaz web
+produzca siempre el mismo resultado sin depender de herramientas de escritorio.
+Reproduce los parámetros originales de la vista Tkinter retirada: mapa de color
 JET, mezcla 60 % imagen / 40 % calor y salida de 512x512 píxeles.
 """
 
