@@ -1,0 +1,32 @@
+name: Eliminar rama tras fusionar el PR
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  delete-branch:
+    name: Borrar rama fusionada
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Eliminar rama de origen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "La rama proviene de un fork; no se elimina."
+            exit 0
+          fi
+          if [ "$HEAD_REF" = "main" ]; then
+            echo "La rama base no se elimina."
+            exit 0
+          fi
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_REF"
+          echo "Rama $HEAD_REF eliminada."
